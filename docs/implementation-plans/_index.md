@@ -7,4 +7,5 @@
 | DEP-03 / status | [Compatible residual fixes and publication reconciliation](2026-11-07_dep-03-compatible-fixes-and-status.md) | Merged PR #48 (`20c0605`); residual findings open |
 | LIVE-01 / alignment | [Advance LIVE-01 investigation and reconcile post-merge status](2026-11-07_live-01-investigation-and-backlog-alignment.md) | Approved & delivered 2026-11-07; diagnostic harness & Handover v10 delivered |
 | LIVE-01 / replay capture | [Repair the replay capture and record the 23 November recurrence](2026-11-23_live-01-replay-capture-repair.md) | Approved 2026-11-23; delivered 2026-11-24 in PR #50 (`d9d89d8`); exact-main CI #45294517487 passed; cause unresolved |
+| DEP-04 | [Clear the ws and cross-spawn HIGH/CRITICAL audit findings](2026-12-05_dep-04-ws-cross-spawn-audit-repair.md) | Approved 2026-12-05; committed on branch `claude/dep-04-audit-high-20261205`; awaiting push, PR and merge |
 | LIVE-01 / envelope v2 | [Replay envelope version 2 with placeholders for non-data frames](2026-11-24_live-01-replay-envelope-v2.md) | Approved 2026-11-24; delivered 2026-11-24 in PR #52 (`641fc6d`); exact-main CI #45395581637 passed; cause unresolved |
