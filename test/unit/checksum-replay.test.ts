@@ -11,6 +11,7 @@ import {
   type ReplayFrame,
 } from '../../cypress/support/screenplay/questions/checksumReplay';
 import liveRecurrence from '../fixtures/live-01/2026-11-23_run-45159119472.json' with { type: 'json' };
+import decemberRecurrence from '../fixtures/live-01/2026-12-06_run-47638187253.json' with { type: 'json' };
 import { satisfies } from '../../cypress/support/screenplay/core/Ensure';
 import { Actor } from '../../cypress/support/screenplay/core/Actor';
 import { CommunicateOverWebSocket } from '../../cypress/support/screenplay/abilities/CommunicateOverWebSocket';
@@ -405,20 +406,34 @@ describe('bounded checksum replay', () => {
     assert.throws(() => replayChecksums(value), /session or index order is invalid/);
   });
 
-  test('pins the 2026-11-23 live recurrence: an unexplained divergence, not a correct-book oracle', () => {
-    // Run 45159119472 on main at fa7b39e; provenance in test/fixtures/live-01/README.md.
+  test('reproduces all five Bitfinex CRCs from the 2026-11-23 nightly capture', () => {
     const envelope = liveRecurrence as ChecksumReplay;
     assert.equal(envelope.truncated, false);
-    assert.deepEqual(
-      replayChecksums(envelope).map((r) => [r.csIndex, r.expected === r.actual]),
-      [
-        [27, false],
-        [77, false],
-        [191, true],
-        [291, true],
-        [331, true],
-      ],
-    );
+    const result = replayChecksums(envelope);
+    const expected = [
+      [27, -1205064848],
+      [77, -532647171],
+      [191, -1098009172],
+      [291, 566497688],
+      [331, 541247141],
+    ];
+    assert.deepEqual(result.map((r) => [r.csIndex, r.expected]), expected);
+    assert.deepEqual(result.map((r) => [r.csIndex, r.actual]), expected);
+  });
+
+  test('reproduces all five Bitfinex CRCs from the 2026-12-06 nightly capture', () => {
+    const envelope = decemberRecurrence as ChecksumReplay;
+    assert.equal(envelope.truncated, false);
+    const result = replayChecksums(envelope);
+    const expected = [
+      [241, -1428612034],
+      [460, -1549248361],
+      [720, -196999407],
+      [929, -1498520676],
+      [1078, -1807767595],
+    ];
+    assert.deepEqual(result.map((r) => [r.csIndex, r.expected]), expected);
+    assert.deepEqual(result.map((r) => [r.csIndex, r.actual]), expected);
   });
 
   test('enforces frame and UTF-8 byte budgets with explicit truncation', () => {
