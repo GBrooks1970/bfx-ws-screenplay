@@ -1,95 +1,55 @@
-# ADR-007 — Checksum numeric-token wire contract (plain-decimal serialisation)
+# ADR-007: Checksum numeric-token contract
 
-**Status:** Accepted (design note, 28 July 2026). This is the SDD design
-prerequisite for the CODEX-02 implementation; no framework code changes with
-this ADR.
+**Status:** Accepted in July 2026; revised for LIVE-01 on 6 December 2026.
 
-`SPECIFICATION.md` Section 8 (SPEC-004) makes local book-state maintenance plus
-checksum recomputation the flagship unit, and requires the implementer to follow
-the checksum algorithm from the Bitfinex documentation. This ADR fixes the one
-piece that algorithm leaves implicit: **how a single price/amount value is turned
-into its checksum token**. It closes code review v1 (Codex), Risk #1 (HIGH).
+## Context and evidence
 
-## Problem
+[Bitfinex's checksum documentation](https://docs.bitfinex.com/docs/ws-websocket-checksum)
+specifies the signed CRC-32 of colon-separated price and amount tokens for the
+25 best bids and asks, interleaved in price order. Its example uses ordinary
+decimals; it does not specify a universal plain-decimal format.
 
-`wireNumber()` (`cypress/support/books/orderBook.ts`, lines 78–99) serialises a
-value with `String(value)` and then **throws** `ChecksumSerializationError` if the
-token contains `e`/`E`. `String(number)` switches to exponent notation outside
-roughly `1e-6 <= |n| < 1e21` (e.g. `String(1e-7) === '1e-7'`). Throwing was a safe
-interim response to a *silent* CRC divergence — it turned a rare flake into a
-loud, named error — but it does not implement the required plain-decimal wire
-serialisation, and **valid live Bitfinex data reaches the rejected path**.
+The [28 July nightly](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/29982495691)
+threw on a valid `1e-8` amount before it could compare a CRC. We replaced that
+guard with plain-decimal expansion for all values. The later
+[6 December nightly](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47638187253)
+shows why that rule was too broad: at checksum index 1078, replacing only the
+bid amount at price `45167` from `0.00000001` to `1e-8` changes the signed CRC
+from `783579003` to the exact server value, `-1807767595`. The preceding four
+matches are unchanged. The same rule also fixes the two mismatches at indices
+27 and 77 in the [23 November capture](../investigations/2026-11-23_live-01-recurrence-replay.md).
 
-**Dated evidence (captured, retained):**
+The [Bitfinex Node client's order-book model](https://github.com/bitfinexcom/bfx-api-node-models/blob/master/lib/order_book.js)
+puts amounts into the colon-joined input without the price-specific formatting.
+The [Bitfinex Python example](https://github.com/bitfinexcom/bitfinex-api-py/blob/master/examples/websocket/public/order_book.py)
+also demonstrates compact scientific notation below `1e-6` in magnitude.
+The replay captures contain parsed JSON, not the original lexical tokens.
+Matching the CRCs establishes the checksum behaviour for the captured cases,
+not the exact raw syntax of their historical WebSocket frames. A separate bounded
+live probe on 6 December observed a raw `tBTCUSD` P0 bid amount of `1e-8` at
+price `45889`. All 29 sampled `tBTCUSD`/`tETHUSD` checksums matched in that probe,
+but none of those checksum snapshots included a sub-`1e-6` amount. The archived
+replays, not that live probe, verify the change against affected checksums.
 
-- Nightly run
-  [29982495691](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/29982495691)
-  on baseline `aa84dc9` failed 22/23: SPEC-004 raised
-  `ChecksumSerializationError: checksum serialisation gap: 1e-8`. SPEC-001, 002,
-  003, 005 and 006 passed and **no `environment-blocked` marker appeared** — i.e.
-  a genuine wire value (`1e-8`, a valid small order amount) aborted the flagship
-  scenario before the CRC comparison, not a platform outage.
+## Decision
 
-## Authoritative source (verified 28 July 2026)
+- **Prices:** Keep the existing deterministic plain-decimal formatting. The
+  captured regression only exercises amounts; it does not establish a new rule
+  for tiny prices.
+- **Amounts:** For non-zero finite values with absolute magnitude below
+  `1e-6`, use the JavaScript number's compact exponent token, e.g. `1e-8`,
+  `-1e-8` or `1.5e-7`. At `1e-6` and above retain ordinary plain decimals,
+  including the existing treatment of very large values.
+- **Zero and validation:** Both signs of zero serialise to `0`. Non-finite
+  prices or amounts remain errors, not checksum tokens.
+- **Scope:** Keep ordering, folding and CRC unchanged. This is a canonical
+  representation of parsed numbers, not an attempt to recover arbitrary
+  original tokens or precision discarded by JSON parsing. Wider instrument,
+  price and large-number cases remain outside the new evidence.
 
-Bitfinex WebSocket order-book checksum documentation
-(<https://docs.bitfinex.com/docs/ws-websocket-checksum>):
+## Verification
 
-- The checksum covers the **25 highest bids and 25 lowest asks**, compiled
-  sequentially as alternating `[bid, ask, bid, ask, …]` data.
-- For **P-precision** books each level contributes its **price and amount**
-  (raw `R0` books contribute order id and amount).
-- Values are **concatenated into a string using a colon (`:`) delimiter**, then a
-  **CRC-32** is taken (the docs use the `crc-32` JS library — the same library
-  this project uses).
-- The documentation's own worked example uses **plain-decimal tokens** with no
-  exponent notation: `50968755521:0.10783801:50968615681:-0.4675:…`.
-
-The wire format is therefore plain decimal, matching the string form the platform
-sends in the raw book frames. The gap is purely local: parsing a wire token to a
-JavaScript `number` and re-stringifying it can produce exponent notation that no
-longer equals the token Bitfinex hashed.
-
-## Decision — the numeric-token contract
-
-`wireNumber()` must **support every finite numeric value the book schema accepts**,
-by deterministic **exponent-to-plain-decimal serialisation** (not rejection):
-
-1. **Supported range/precision.** Every finite IEEE-754 double that passes the
-   book-frame schema (`cypress/schemas/`) is in contract. The serialiser emits the
-   value's exact decimal expansion as plain-decimal text: an optional leading `-`,
-   digits, an optional single `.` with fractional digits, and **no** exponent,
-   **no** leading-zero padding beyond a single `0` before the point, and **no**
-   trailing zeros beyond what the value carries.
-2. **Exponent → plain-decimal normalisation.** `1e-8 → "0.00000001"`,
-   `-1e-8 → "-0.00000001"`, `1e21 → "1000000000000000000000"`. Ordinary in-range
-   decimals (e.g. `0.10783801`, `-0.4675`) already stringify plainly and are
-   emitted unchanged.
-3. **Zero and negative zero.** Both `0` and `-0` serialise to `"0"`. The serialiser
-   must never emit a `"-0"` token (Bitfinex sends `0`; `String(-0) === "0"`, and the
-   normalisation must preserve that).
-4. **JSON-number limitation (stated, bounded).** `JSON.parse` maps each wire token
-   to a double and discards the original string, so the serialiser reproduces the
-   plain-decimal form *from the parsed double*, not from the bytes Bitfinex sent. If
-   the platform ever sent a token whose exact decimal value exceeded double
-   precision, the round-trip could diverge. For the subscribed instruments and
-   `P0`–`P4` precisions the price/amount magnitudes fit within a double without loss,
-   so this is out of contract scope; and were it ever hit, it would surface **loudly**
-   as a CRC mismatch on the flagship scenario, never as a silent false green.
-
-The narrower alternative — keep rejecting exponent-form values — is **not** adopted:
-it leaves valid live data unassertable and keeps the flagship nightly red.
-
-## Consequences
-
-- **CODEX-02** replaces the exponent rejection in `wireNumber()` with a
-  deterministic exponent-to-plain-decimal serialiser meeting this contract, and
-  the unit suite `test/unit/checksum-serialization.test.ts` (run by
-  `npm run test:unit`; migrated from the former proof script under CODEX-05)
-  asserts the *converted output* for `1e-8`, `-1e-8`, large magnitudes, zero and
-  ordinary decimals — not that a throw occurred. CRC fixtures cover the boundary
-  cases.
-- `SPECIFICATION.md` Section 8 (SPEC-004) cross-references this ADR for the
-  numeric-token rule; the algorithm-level description there is unchanged.
-- Until CODEX-02 lands, `wireNumber()` still throws on exponent input — the
-  contract is defined and reviewed here first, per the project's SDD route.
+The offline `npm run test:unit` suite replays both captured runs and compares
+every recalculated checksum with the saved server value. The focused tests and
+language-neutral fixtures pin signs, boundary behaviour and unchanged price
+formatting. An offline match does not make a claim about future nightly runs.
