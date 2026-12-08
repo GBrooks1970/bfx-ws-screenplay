@@ -1,5 +1,14 @@
 # Implementation plans
 
+## Current documentation work
+
+The project owner approved **LIFECYCLE-PILOTS v1** on 8 December 2026. The scope
+covers the README workflow, local planning template and this index entry. The
+maintainer holds the full decision. Request confirmation of the exact version
+and scope before relying on it. Delivery is pending. Each merge needs owner approval.
+
+## Project plans
+
 | Item | Plan | Status |
 |---|---|---|
 | DEP-02 | [Restore the HIGH dependency audit gate](2026-11-03_dep-02-high-audit-remediation.md) | Merged PR #45; exact-main CI #41821470848 passed |
