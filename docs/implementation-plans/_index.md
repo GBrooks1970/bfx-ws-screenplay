@@ -1,17 +1,26 @@
 # Implementation plans
 
-## Current documentation work
+<a id="current-documentation-work"></a>
+
+## Standalone documentation workflow
 
 The project owner approved **LIFECYCLE-PILOTS v1** on 8 December 2026. The scope
 covers the README workflow, local planning template and this index entry. The
 maintainer holds the full decision. Request confirmation of the exact version
-and scope before relying on it. Delivery is in progress. Each merge needs owner approval.
+and scope before relying on it. Each merge needs owner approval.
+
+The owner merged [PR 57](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/57)
+on 8 December 2026 at 16:33:05 UTC. The [main run](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/48107335621)
+at [`96fac45`](https://github.com/GBrooks1970/bfx-ws-screenplay/commit/96fac45b61bccafa98719500eb5f446905d80d20)
+passed 153 unit tests and all eight live smoke tests. No smoke cases were blocked
+or skipped. The extended suite remains nightly. A clean checkout verified the route
+from the [README](../../README.md#development-workflow) to the local plan and checks.
 
 ## Project plans
 
 | Item | Plan | Status |
 |---|---|---|
-| LIFECYCLE-PILOTS | [Standalone documentation workflow v1](#current-documentation-work) | Approved 2026-12-08. Delivery in progress. |
+| LIFECYCLE-PILOTS | [Standalone documentation workflow v1](#standalone-documentation-workflow) | Approved and implemented 2026-12-08 in PR 57 (`96fac45`). |
 | DEP-02 | [Restore the HIGH dependency audit gate](2026-11-03_dep-02-high-audit-remediation.md) | Merged PR #45; exact-main CI #41821470848 passed |
 | LIVE-01 | [Prove intermittent checksum divergence](2026-11-03_live-01-checksum-investigation.md) | Diagnostics merged PR #46; exact-main CI #41821894699 passed; cause unresolved |
 | DEP-03 / status | [Compatible residual fixes and publication reconciliation](2026-11-07_dep-03-compatible-fixes-and-status.md) | Merged PR #48 (`20c0605`); residual findings open |
