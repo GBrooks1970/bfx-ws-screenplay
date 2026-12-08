@@ -8,7 +8,7 @@
 
 # bfx-ws-screenplay — Backlog
 
-**Version:** 25: DEP-04 ws/cross-spawn HIGH audit repair ready for review (2026-12-05)
+**Version:** 26: DEP-04 ws/cross-spawn HIGH audit repair merged and verified (2026-12-05)
 **Last Updated:** 2026-12-05
 **Based on:** `SPECIFICATION.md` (normative design spec), the SPEC-001..006 review packs (approved
 4–5 July 2026), code review v1 (`.review/CODE_REVIEW_CLAUDE_Fable_5_v1_20260706T1039Z/`,
@@ -38,16 +38,7 @@ specification's mandatory implementation order (SPEC-001 → 006, 007 stretch).
 
 ### HIGH Priority (Score: 20–30)
 
-#### Risk DEP-04: New ws and cross-spawn advisories fail the HIGH audit gate — Score: 20
-
-**Priority Score:** Security Impact (7) + Breakage Probability (10) + Maintenance Burden (3) = **20 points**
-**Status:** IN PROGRESS — fix committed on branch `claude/dep-04-audit-high-20261205`; awaiting owner review, push and merge.
-**Problem:** Advisories published on 1 and 4 December 2026 turned `npm run audit:ci` red on an unchanged lockfile. Every scheduled `extended` run failed from 1 December ([run 47510737165](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47510737165) on 5 December); the same SHA `3e5bcca` passed on 27–30 November. The gate also runs in the push/PR `smoke` job, so any new PR would fail until this lands.
-- `ws` 8.21.0 (direct devDependency, exact pin): [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) HIGH, patched in 8.23.0.
-- `cross-spawn` 7.0.6 (transitive via eslint, cypress/execa, find-cypress-specs/execa and mocha/glob/foreground-child): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) CRITICAL, [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) HIGH and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) HIGH, all patched by 7.1.1.
-
-**Fix (ready):** exact pin `ws` 8.21.0 → 8.23.1 (same major; `@types/ws` 8.18.1 unchanged) and refresh the `cross-spawn` lock resolution 7.0.6 → 7.1.2 inside every existing parent range. Only those two lockfile package objects and the manifest pin change; no override, Cypress-trio pin, Node floor, threshold or exception change. Local evidence on Node 24.22.3 / npm 11.19.1: `npm audit` 0 critical, 0 high, 12 moderate (DEP-03 residue, unchanged); `audit:ci`, typecheck, lint and `lint:kanban` pass; unit coverage 151/151 (94.74% branches); live smoke 8/8 in 21 s. Exact-head Linux CI remains the acceptance gate.
-**See:** [plan](implementation-plans/2026-12-05_dep-04-ws-cross-spawn-audit-repair.md); [audit policy](dependency-audit-policy.md).
+None. DEP-04 was merged and verified on main; see Resolved Risks.
 
 ### MEDIUM Priority (Score: 10–19)
 
@@ -181,6 +172,12 @@ compatible esbuild pin, and re-run all gates plus one live `@extended` run.
 ---
 
 ### Resolved Risks
+
+#### Risk DEP-04: New ws and cross-spawn advisories fail the HIGH audit gate ✅ Resolved 2026-12-05
+
+**Problem:** Advisories published on 1 and 4 December 2026 turned `npm run audit:ci` red on the unchanged lockfile at `3e5bcca`, which had passed on 27–30 November; every scheduled `extended` run failed from 1 December ([run 47510737165](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47510737165) on 5 December). `ws` 8.21.0 (direct, exact pin) carried [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) HIGH; `cross-spawn` 7.0.6 (transitive) carried [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) CRITICAL plus [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) HIGH.
+**Resolution:** [PR #54](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/54) merged as `55bbd04765ad730b9d041366dcaea5f1576cb24e`: exact pin `ws` 8.23.1 and `cross-spawn` 7.1.2 resolved within every existing parent range. No override, Cypress-trio pin, Node floor, threshold or exception change. PR CI [#47558780917](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47558780917) (smoke job, including `audit:ci`) and exact-main [CI #47559523751](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523751) and [Pages #47559523649](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523649) succeeded. Audit is now 12 MODERATE, zero LOW/HIGH/CRITICAL; the residue stays in DEP-03. The first scheduled `extended` run on the fix was still pending when this was recorded.
+**See:** [plan](implementation-plans/2026-12-05_dep-04-ws-cross-spawn-audit-repair.md); [audit policy](dependency-audit-policy.md).
 
 #### Risk DEP-02: Restore the HIGH dependency audit gate ✅ Resolved 2026-11-04
 
@@ -381,11 +378,11 @@ explicit runtime-support decision; no incompatible peer install or undeclared fl
 
 | Priority | Count | Total Effort | Status Distribution |
 |---|---|---|---|
-| HIGH (20–30) | 1 | fix ready | IN PROGRESS (DEP-04 — ws/cross-spawn repair on branch, awaiting review and merge) |
+| HIGH (20–30) | 0 | — | DEP-04 merged and verified |
 | MEDIUM (10–19) | 1 | investigation unestimated | NEEDS INVESTIGATION (LIVE-01 — replay/diagnostics merged; cause unknown) |
 | LOW (0–9) | 2 | assessment unestimated | NEEDS DECISION (Risk #1 — Cypress 16 requires retiring Node 20 support); IN PROGRESS (DEP-03 partial repair; residual audit open) |
-| **Total Outstanding** | **4** | audit repair, investigation and dependency maintenance | |
-| Resolved | 30 | | 7 via PR #9 + 6 via PRs #11–#16 + 10 via PRs #19–#28 + 1 prior + 6 post-review dependency remediations |
+| **Total Outstanding** | **3** | investigation and dependency maintenance | |
+| Resolved | 31 | | 7 via PR #9 + 6 via PRs #11–#16 + 10 via PRs #19–#28 + 1 prior + 7 post-review dependency remediations |
 
 ---
 

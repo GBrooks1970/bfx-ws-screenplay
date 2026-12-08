@@ -6,7 +6,7 @@ type: implementation-plan
 item: DEP-04
 status: approved
 approved: "2026-12-05, owner asked for the audit:ci failure to be fixed on a branch; push, PR and merge remain owner-controlled"
-delivered: not yet
+delivered: "2026-12-05, PR #54 merged as 55bbd04"
 language: en-GB
 ---
 
@@ -43,4 +43,6 @@ Implemented on 5 December 2026 with Node 24.22.3 / npm 11.19.1. `package.json` c
 
 Audit moved from 1 critical, 1 high and 12 moderate (14) to 0 critical, 0 high and 12 moderate (12); the remaining entries are DEP-03's unchanged glob/minimatch chains. Gates: `audit:ci` exit 0; typecheck exit 0; lint exit 0; unit coverage 151/151 passing, 94.74% branches (threshold 80%); live `test:smoke` 8/8 passing in 21 s; `kanban:sync` added DEP-04 (24 cards: 2 Backlog, 2 In Progress, 20 Done) and `lint:kanban` reports in sync.
 
-Not run locally: the nightly `@extended` suite (it runs on schedule in CI) and Node 20. Push, PR and merge remain with the owner; exact-head Linux CI is the acceptance gate, after which DEP-04 moves to Resolved Risks.
+Not run locally: the nightly `@extended` suite (it runs on schedule in CI) and Node 20.
+
+**Delivery (2026-12-05).** [PR #54](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/54) passed its CI smoke job, including `audit:ci` ([run 47558780917](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47558780917), 1 m 46 s), and the owner squash-merged it at 19:25 UTC as `55bbd04`. Exact-main [CI #47559523751](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523751) and [Pages #47559523649](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523649) succeeded. DEP-04 moved to Resolved Risks in backlog v26. The first scheduled `extended` run on `55bbd04` had not yet run when this was recorded.
