@@ -8,6 +8,44 @@ in-house Screenplay pattern, built under Specification Driven Development.
 
 Public channels only: no trading, no authentication, no API keys.
 
+## Development Workflow
+
+Start with the [specification](SPECIFICATION.md), [project contract](docs/project-contract.md)
+and [architecture decisions](docs/adr/). Work on one specification unit at a time.
+Check current protocol documentation, prepare the feature and obtain its owner review
+before writing framework code. Record deviations in an ADR first. Raise ambiguities.
+
+Use these questions when starting, resuming or delegating an item.
+
+  - **What is current?** Reconcile the [backlog](docs/backlog.md), [plan index](docs/implementation-plans/_index.md),
+    branch, open PRs and latest test evidence. Resolve disagreements before editing.
+  - **Is a plan needed?** Save a proportionate design for substantive changes, including
+    policy, dependencies and documentation. Record why an exemption applies for read-only
+    investigation, planning, spelling fixes that preserve meaning, factual status updates
+    and routine logs or handovers. Existing permissions and checks still apply.
+  - **Who approved this version?** Use the [plan template](docs/templates/implementation-plan.template.md).
+    Save and index the design, present it in full and stop. After explicit owner approval,
+    record the decision and commit the plan and index before implementation.
+  - **Can work continue?** Verify the project, item, version, approved scope and decision
+    commit each time. A selected backlog item or batch instruction is insufficient.
+    If evidence is missing, ask the maintainer for the exact decision. Stop on conflicts,
+    superseded plans or material changes. Present revisions for fresh approval.
+    An unattended worker must report the blocker and skip dependent work.
+
+Follow [How to run](#how-to-run). Run `npm run typecheck` and `npm run lint`.
+Inspect the CI `npm run test:smoke` result for the exact revision. Smoke uses the live
+public feed on PRs and main pushes. Report `environment-blocked` scenarios separately.
+Leave extended live runs to the nightly schedule. Apply the specification's acceptance
+requirements for new units.
+
+Request a separate owner decision for each merge. Check the resulting commit and CI.
+Append the actual outcome, differences and evidence to the plan. Reconcile the index,
+backlog and generated board where affected. Keep outstanding acceptance checks visible.
+For handover, link the [implementation log](docs/implementation-logs/) and
+[walkthrough evidence](docs/walkthroughs/) where available. Give the revision, checks,
+blockers, next permitted action and outstanding owner decisions. Keep private evidence
+with the maintainer.
+
 ## What this demonstrates
 
 - **WebSocket API testing against a live financial exchange** — protocol

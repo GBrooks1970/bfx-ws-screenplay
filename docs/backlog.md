@@ -8,8 +8,11 @@
 
 # bfx-ws-screenplay — Backlog
 
-**Version:** 26: DEP-04 ws/cross-spawn HIGH audit repair merged and verified (2026-12-05)
-**Last Updated:** 2026-12-05
+**Version:** 27. Records the verified DEP-04 repair from 5 December 2026.
+Version 26 added one unauthorised P-15 candidate under Potential Next Steps on 13 December.
+Version 25 recorded DEP-04 as ready for review.
+
+**Last Updated:** 2026-12-14
 **Based on:** `SPECIFICATION.md` (normative design spec), the SPEC-001..006 review packs (approved
 4–5 July 2026), code review v1 (`.review/CODE_REVIEW_CLAUDE_Fable_5_v1_20260706T1039Z/`,
 2026-07-06 — no HIGH findings), remediated by BFX-01..07 on
@@ -448,6 +451,19 @@ feature file → **Gary's review** → implement → three consecutive green run
    minimum Node 20 (`engines >=20`, a checked support promise) with the dev/CI baseline on Node 24.
    Revisit (tighten the floor to ≥22.8+) only when Node 20 leaves maintenance, which would let the
    branch-coverage gate run everywhere.
+2. **Test the suite wrapper's exit path with a missing or empty report** — Score: 7 (Security 1 +
+   Breakage 4 + Maintenance 2). Candidate added 2026-12-13 from P-15 batch 2; not started or
+   authorised, and not counted as outstanding. `scripts/run-suite.ts` (`test:smoke`,
+   `test:extended`) runs Cypress, reads the report, turns a missing report into `null` and exits with
+   the gate's decision. `decideExitCode(null)` is tested, but the wrapper itself is not: nothing runs
+   it with a missing, empty or malformed report and checks the exit code. Suggested: a test that
+   drives the wrapper's report-loading and exit path with each of those inputs and expects a
+   non-zero exit. Source: the
+   [verdict-script survey](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-docs/PORTFOLIO_VERDICT_SCRIPT_NEGATIVE_CONTROLS_SURVEY_2026-12-12.md),
+   read at `96fac45`, and the owner-approved
+   [batch 2 plan](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/docs/implementation-plans/2026-12-12_p15-phase1-batch2-sort-remaining-rows.md).
+   The survey's other bfx rows (coverage floor, audit level, the Pages board grep and the manual
+   checksum probe) were closed by owner decision as tool thresholds, one-liners or not in CI.
 
 ---
 

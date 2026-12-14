@@ -1,12 +1,18 @@
 ---
 version: 1
 created: 2026-12-05T19:00Z
+updated: 2026-12-14T20:15Z
 project: bfx-ws-screenplay
 type: implementation-plan
 item: DEP-04
-status: approved
-approved: "2026-12-05, owner asked for the audit:ci failure to be fixed on a branch; push, PR and merge remain owner-controlled"
-delivered: "2026-12-05, PR #54 merged as 55bbd04"
+status: implemented
+approved: "2026-12-05"
+approved-by: project owner
+merge-authority: owner
+delivered: "2026-12-05"
+delivered-by: project owner
+pull-request: https://github.com/GBrooks1970/bfx-ws-screenplay/pull/54
+merge-commit: 55bbd04765ad730b9d041366dcaea5f1576cb24e
 language: en-GB
 ---
 
@@ -45,4 +51,8 @@ Audit moved from 1 critical, 1 high and 12 moderate (14) to 0 critical, 0 high a
 
 Not run locally: the nightly `@extended` suite (it runs on schedule in CI) and Node 20.
 
-**Delivery (2026-12-05).** [PR #54](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/54) passed its CI smoke job, including `audit:ci` ([run 47558780917](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47558780917), 1 m 46 s), and the owner squash-merged it at 19:25 UTC as `55bbd04`. Exact-main [CI #47559523751](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523751) and [Pages #47559523649](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523649) succeeded. DEP-04 moved to Resolved Risks in backlog v26. The first scheduled `extended` run on `55bbd04` had not yet run when this was recorded.
+**Delivery (2026-12-05).** The project owner approved the branch repair for the failing `audit:ci` gate and retained the publication and merge decisions. [PR #54](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/54) passed its CI smoke job, including `audit:ci` ([run 47558780917](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47558780917), 1 m 46 s), and the owner squash-merged it at 19:25 UTC as `55bbd04`. Exact-main [CI #47559523751](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523751) and [Pages #47559523649](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/47559523649) succeeded. The first scheduled `extended` run on `55bbd04` had not yet run when this was recorded.
+
+**Record reconciled on 14 December 2026.** [Backlog v27](../backlog.md#resolved-risks)
+records DEP-04 as resolved and retains the P-15 candidate added in v26.
+The candidate remains outside this repair.

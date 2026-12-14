@@ -38,7 +38,7 @@ duplicates while keeping conflicting same-index entries so that replay still fai
 With exact duplicates removed (328 entries), offline replay through the production
 `extractBookFrames` and `foldBook` reproduces every result in the table above. The de-duplicated
 envelope is pinned as `test/fixtures/live-01/2026-11-23_run-45159119472.json`, with a unit test
-asserting that exact result.
+asserting the platform CRCs after the December correction.
 
 ## Hypotheses tested offline (all negative)
 
@@ -87,3 +87,11 @@ version 1 and still replays.
 Scheduled run 44282791003 (same SHA) failed at `audit:ci`, before any live test ran: npm audit then
 reported 10 HIGH advisories (picomatch ReDoS, GHSA-fc5q-39xc-vjpf). On 23 November the same lockfile
 reported 13 moderate and 0 HIGH. It is recorded under DEP-03 and is not LIVE-01 evidence.
+
+## Follow-up: 6 December 2026
+
+The revised small-amount rule in ADR-007 reproduces the two mismatching platform CRCs with
+the existing snapshot and updates, and preserves the other three matches. The table above
+records the original behaviour. The fixture has not been edited. This resolves the mismatch
+for this capture without inserting a frame at index 18 or changing the fold order; it does
+not establish what the original raw wire tokens were.

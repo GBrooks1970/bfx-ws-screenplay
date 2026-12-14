@@ -7,9 +7,8 @@
  *
  * Checksum recipe (proven live, 8/8): top 25 bids (price desc) and top 25
  * asks (price asc), interleaved per index bid,ask,bid,ask..., each level as
- * `wireNumber(price):wireNumber(amount)`, joined with ':', CRC-32, signed
- * 32-bit. `wireNumber` guards against `String()`'s exponent-notation
- * fallback for very small/large magnitudes — see its own doc comment.
+ * `wireNumber(price):wireAmount(amount)`, joined with ':', CRC-32, signed
+ * 32-bit. See ADR-007 for the distinction between prices and amounts.
  */
 import {
   LEVEL_AMOUNT_INDEX,
@@ -20,8 +19,7 @@ import {
 import { crc32Signed } from './crc32';
 
 /**
- * Thrown when a price/amount cannot be serialised into the checksum wire
- * string without falling back to exponent notation (see `wireNumber`).
+ * Thrown when a non-finite price or amount cannot form a checksum token.
  */
 export class ChecksumSerializationError extends Error {
   constructor(message: string) {
@@ -76,17 +74,9 @@ export function sortedSides(book: MaintainedBook): SortedBookSides {
 }
 
 /**
- * Serialises a single price/amount for the checksum wire string exactly as the
- * platform expects: a plain decimal token, never exponent notation. Implements
- * the numeric-token contract in `docs/adr/ADR-007-checksum-numeric-token-contract.md`.
- *
- * `String(number)` silently switches to exponent notation outside roughly
- * `1e-6 <= |n| < 1e21` (e.g. `String(1e-7) === '1e-7'`), which would diverge
- * from Bitfinex's own plain-decimal serialisation and produce a false CRC
- * mismatch. Earlier this function *threw* on such values (a safe interim guard),
- * but valid live data (a `1e-8` order amount) reaches that path, so it now
- * converts deterministically to plain decimal instead. A non-finite value is
- * outside the schema's contract and still fails loudly.
+ * Serialises a price (or the decimal fallback for an amount) as plain decimal.
+ * Non-finite input remains a schema violation. See ADR-007 for the evidence
+ * and scope of the amount-specific exception.
  */
 export function wireNumber(value: number): string {
   if (!Number.isFinite(value)) {
@@ -99,11 +89,15 @@ export function wireNumber(value: number): string {
 }
 
 /**
- * Expands a finite number to canonical plain-decimal text with no exponent, per
- * ADR-007: `1e-8` → `"0.00000001"`, `-1e-8` → `"-0.00000001"`, `1e21` →
- * `"1000000000000000000000"`; ordinary in-range decimals (`0.10783801`) already
- * stringify plainly and pass through unchanged. Both `0` and `-0` yield `"0"`.
+ * The captured P0 checksum and Bitfinex's Node client agree on compact
+ * exponent notation for non-zero, sub-1e-6 amounts. Do not apply that rule
+ * to prices or change the existing large-number treatment without evidence.
  */
+function wireAmount(value: number): string {
+  return value !== 0 && Math.abs(value) < 1e-6 ? String(value) : wireNumber(value);
+}
+
+/** Expands finite numbers to plain decimal, collapsing negative zero to "0". */
 function toPlainDecimal(value: number): string {
   // `-0 === 0` is true, so this single guard collapses negative zero to "0" too.
   if (value === 0) {
@@ -146,10 +140,10 @@ export function checksumString(book: MaintainedBook): string {
     const bid = bids[i];
     const ask = asks[i];
     if (bid) {
-      parts.push(wireNumber(bid.price), wireNumber(bid.amount));
+      parts.push(wireNumber(bid.price), wireAmount(bid.amount));
     }
     if (ask) {
-      parts.push(wireNumber(ask.price), wireNumber(ask.amount));
+      parts.push(wireNumber(ask.price), wireAmount(ask.amount));
     }
   }
   return parts.join(':');
