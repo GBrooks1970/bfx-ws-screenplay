@@ -1,0 +1,66 @@
+# Weekly scheduled lockfile dependency audit (XPS-01 D6 / BFX-MAINT-01).
+# Runs every Monday at 06:00 UTC, on manual dispatch, and on PRs touching
+# dependency manifests, audit policy, or this workflow.
+name: Dependency audit
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/dependency-audit.yml
+      - package.json
+      - package-lock.json
+      - docs/dependency-audit-policy.md
+      - scripts/validateAuditEvidence.ts
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Lockfile dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Capture lockfile audit JSON evidence
+        run: |
+          mkdir -p reports/audit
+          npm audit --package-lock-only --json > reports/audit/audit-full.json || true
+          npm audit --package-lock-only --omit=dev --json > reports/audit/audit-prod.json || true
+
+      - name: Validate audit evidence schema and publish summary
+        run: |
+          node --import tsx scripts/validateAuditEvidence.ts \
+            reports/audit/audit-full.json \
+            reports/audit/audit-prod.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce zero production vulnerabilities
+        run: npm audit --omit=dev
+
+      - name: Enforce HIGH+ dependency audit gate
+        run: npm run audit:ci
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: dependency-audit-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/audit/
+          if-no-files-found: error
+          retention-days: 7
