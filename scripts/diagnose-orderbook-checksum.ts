@@ -8,7 +8,7 @@
  *   Combined:   196608
  *
  * It inspects:
- *   1. Raw wire tokens before JSON parsing.
+ *   1. Raw wire tokens before JSON parsing (bounded ring buffer printed on mismatch).
  *   2. Sequence number monotonicity across channel messages to detect dropped packets or gaps.
  *   3. Early-frame vs steady-state checksum agreement between the local book replica and Bitfinex.
  *
@@ -18,111 +18,46 @@
  */
 import { WebSocket } from 'ws';
 import { BOOK_SETTINGS, CHECKSUM_CONF_FLAG, ENDPOINTS, SYMBOLS } from '../cypress/support/config';
-import { applyLevel, bookChecksum, checksumString, emptyBook, sortedSides, type MaintainedBook } from '../cypress/support/books';
+import {
+  applyLevel,
+  bookChecksum,
+  checksumString,
+  emptyBook,
+  sortedSides,
+  type MaintainedBook,
+} from '../cypress/support/books';
 import type { BookLevel } from '../cypress/schemas';
+import {
+  COMBINED_DIAGNOSTIC_CONF,
+  MAX_RAW_HISTORY,
+  SEQ_ALL_FLAG,
+  checkSequenceMonotonicity,
+  detectMaintenanceInfo,
+  parseDiagnosticCliArgs,
+  parseSequencedFrame,
+  pushRawWireHistory,
+  validateDiagnosticConfAck,
+  type DiagnosticCliArgs,
+  type SequenceCheckResult,
+  type SequencedFrame,
+  type SequencedFrameType,
+} from './diagnoseChecksumHelpers';
 
-export const SEQ_ALL_FLAG = 65536;
-export const COMBINED_DIAGNOSTIC_CONF = CHECKSUM_CONF_FLAG | SEQ_ALL_FLAG; // 196608
-
-export type SequencedFrameType = 'snapshot' | 'update' | 'checksum' | 'heartbeat' | 'unknown';
-
-export interface SequencedFrame {
-  chanId: number;
-  type: SequencedFrameType;
-  payload?: unknown;
-  seq?: number;
-  expectedChecksum?: number;
-}
-
-export interface SequenceCheckResult {
-  ok: boolean;
-  expectedSeq?: number;
-  actualSeq?: number;
-  gap?: number;
-}
-
-/**
- * Checks sequence number monotonicity for sequenced channel messages.
- */
-export function checkSequenceMonotonicity(
-  currentSeq: number,
-  previousSeq: number | null,
-): SequenceCheckResult {
-  if (previousSeq === null) {
-    return { ok: true, actualSeq: currentSeq };
-  }
-  const expectedSeq = previousSeq + 1;
-  if (currentSeq === expectedSeq) {
-    return { ok: true, expectedSeq, actualSeq: currentSeq };
-  }
-  return {
-    ok: false,
-    expectedSeq,
-    actualSeq: currentSeq,
-    gap: currentSeq - expectedSeq,
-  };
-}
-
-/**
- * Parses a channel array frame when SEQ_ALL is active (sequence is trailing element).
- */
-export function parseSequencedFrame(frame: unknown, chanId: number): SequencedFrame | null {
-  if (!Array.isArray(frame) || frame[0] !== chanId || frame.length < 2) {
-    return null;
-  }
-
-  // Trailing element is sequence number when SEQ_ALL is active
-  const lastElement = frame[frame.length - 1];
-  const hasSeq = typeof lastElement === 'number' && Number.isInteger(lastElement) && frame.length >= 3;
-  const seq = hasSeq ? (lastElement as number) : undefined;
-
-  // Checksum frame: [chanId, "cs", checksum, seq?]
-  if (frame[1] === 'cs' && typeof frame[2] === 'number') {
-    return {
-      chanId,
-      type: 'checksum',
-      expectedChecksum: frame[2],
-      seq,
-    };
-  }
-
-  // Heartbeat frame: [chanId, "hb", seq?]
-  if (frame[1] === 'hb') {
-    return {
-      chanId,
-      type: 'heartbeat',
-      seq,
-    };
-  }
-
-  // Data frame: [chanId, payload, seq?]
-  const payload = frame[1];
-  if (Array.isArray(payload)) {
-    if (payload.length > 0 && Array.isArray(payload[0])) {
-      return {
-        chanId,
-        type: 'snapshot',
-        payload,
-        seq,
-      };
-    }
-    if (payload.length === 3 && typeof payload[0] === 'number') {
-      return {
-        chanId,
-        type: 'update',
-        payload,
-        seq,
-      };
-    }
-  }
-
-  return {
-    chanId,
-    type: 'unknown',
-    payload,
-    seq,
-  };
-}
+export {
+  COMBINED_DIAGNOSTIC_CONF,
+  MAX_RAW_HISTORY,
+  SEQ_ALL_FLAG,
+  checkSequenceMonotonicity,
+  detectMaintenanceInfo,
+  parseDiagnosticCliArgs,
+  parseSequencedFrame,
+  pushRawWireHistory,
+  validateDiagnosticConfAck,
+  type DiagnosticCliArgs,
+  type SequenceCheckResult,
+  type SequencedFrame,
+  type SequencedFrameType,
+};
 
 export interface DiagnosticRunOptions {
   url?: string;
@@ -138,6 +73,8 @@ export interface DiagnosticRunOutcome {
   matches: number;
   mismatches: number;
   sequenceGaps: number;
+  environmentBlocked?: boolean;
+  blockedReason?: string;
   success: boolean;
 }
 
@@ -145,16 +82,19 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
   const url = options.url ?? ENDPOINTS.public;
   const symbol = options.symbol ?? SYMBOLS.primary;
   const targetCount = options.targetCount ?? 5;
-  const timeoutMs = options.timeoutMs ?? 30000;
+  const timeoutMs = options.timeoutMs ?? 30_000;
   const log = options.log ?? console.log;
 
   return new Promise((resolve, reject) => {
     log(`[DIAGNOSTIC] Connecting to ${url}...`);
     log(`[DIAGNOSTIC] Symbol: ${symbol}, Target checksum matches: ${targetCount}`);
-    log(`[DIAGNOSTIC] Flags: ${COMBINED_DIAGNOSTIC_CONF} (CHECKSUM=${CHECKSUM_CONF_FLAG} | SEQ_ALL=${SEQ_ALL_FLAG})`);
+    log(
+      `[DIAGNOSTIC] Flags: ${COMBINED_DIAGNOSTIC_CONF} (CHECKSUM=${CHECKSUM_CONF_FLAG} | SEQ_ALL=${SEQ_ALL_FLAG})`,
+    );
 
     const ws = new WebSocket(url);
     const book: MaintainedBook = emptyBook();
+    let rawWireHistory: string[] = [];
     let chanId: number | null = null;
     let lastSeq: number | null = null;
     let totalFrames = 0;
@@ -181,7 +121,7 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
       }
     }, timeoutMs);
 
-    function cleanup() {
+    function cleanup(): void {
       clearTimeout(timer);
       settled = true;
       ws.close();
@@ -195,6 +135,7 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
     ws.on('message', (data) => {
       totalFrames += 1;
       const rawText = data.toString('utf8');
+      rawWireHistory = pushRawWireHistory(rawWireHistory, rawText, MAX_RAW_HISTORY);
 
       let parsed: unknown;
       try {
@@ -208,10 +149,32 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const evt = parsed as Record<string, unknown>;
         if (evt.event === 'info') {
+          const maintenance = detectMaintenanceInfo(parsed);
+          if (maintenance) {
+            log(`[ENVIRONMENT BLOCKED] ${maintenance}`);
+            cleanup();
+            resolve({
+              totalFrames,
+              checksumsEvaluated,
+              matches,
+              mismatches,
+              sequenceGaps,
+              environmentBlocked: true,
+              blockedReason: maintenance,
+              success: false,
+            });
+            return;
+          }
           log(`[INFO] Bitfinex server version ${evt.version}, status: ${JSON.stringify(evt.platform)}`);
         } else if (evt.event === 'conf') {
+          const ack = validateDiagnosticConfAck(parsed, COMBINED_DIAGNOSTIC_CONF);
+          if (!ack.ok) {
+            log(`[CONF ERROR] ${ack.reason}`);
+            cleanup();
+            reject(new Error(ack.reason));
+            return;
+          }
           log(`[CONF ACK] status=${evt.status}, flags=${evt.flags}`);
-          // Once conf is acked, subscribe to book
           log(`[SUBSCRIBE] Subscribing to ${symbol} book...`);
           ws.send(
             JSON.stringify({
@@ -248,7 +211,9 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
         const seqCheck = checkSequenceMonotonicity(sequenced.seq, lastSeq);
         if (!seqCheck.ok) {
           sequenceGaps += 1;
-          log(`[SEQ GAP] Expected sequence ${seqCheck.expectedSeq}, received ${seqCheck.actualSeq} (gap: ${seqCheck.gap})`);
+          log(
+            `[SEQ GAP] Expected sequence ${seqCheck.expectedSeq}, received ${seqCheck.actualSeq} (gap: ${seqCheck.gap})`,
+          );
         }
         lastSeq = sequenced.seq;
       }
@@ -257,7 +222,9 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
         const snapshotLevels = sequenced.payload as BookLevel[];
         snapshotLevels.forEach((level) => applyLevel(book, level));
         const { bids, asks } = sortedSides(book);
-        log(`[SNAPSHOT] Applied ${snapshotLevels.length} levels (bids: ${bids.length}, asks: ${asks.length}) at seq=${sequenced.seq ?? 'N/A'}`);
+        log(
+          `[SNAPSHOT] Applied ${snapshotLevels.length} levels (bids: ${bids.length}, asks: ${asks.length}) at seq=${sequenced.seq ?? 'N/A'}`,
+        );
       } else if (sequenced.type === 'update') {
         const updateLevel = sequenced.payload as BookLevel;
         applyLevel(book, updateLevel);
@@ -275,11 +242,17 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
           );
         } else {
           mismatches += 1;
-          log(`[CHECKSUM #${checksumsEvaluated}] seq=${sequenced.seq ?? 'N/A'} | Expected: ${expectedCs} | Actual: ${actualCs} | MISMATCH!`);
+          log(
+            `[CHECKSUM #${checksumsEvaluated}] seq=${sequenced.seq ?? 'N/A'} | Expected: ${expectedCs} | Actual: ${actualCs} | MISMATCH!`,
+          );
           log(`  Local checksum string: ${checksumString(book)}`);
           const sides = sortedSides(book);
           log(`  Top 3 Bids: ${JSON.stringify(sides.bids.slice(0, 3))}`);
           log(`  Top 3 Asks: ${JSON.stringify(sides.asks.slice(0, 3))}`);
+          log(`  Recent raw wire frames (${rawWireHistory.length}):`);
+          for (const raw of rawWireHistory) {
+            log(`    ${raw}`);
+          }
         }
 
         if (checksumsEvaluated >= targetCount) {
@@ -323,28 +296,31 @@ export async function runDiagnostic(options: DiagnosticRunOptions = {}): Promise
 
 // Direct CLI entry point
 if (require.main === module) {
-  const args = process.argv.slice(2);
-  let targetCount = 5;
-  let symbol: string = SYMBOLS.primary;
-  let timeoutMs = 30000;
-
-  for (const arg of args) {
-    if (arg.startsWith('--count=')) {
-      targetCount = parseInt(arg.slice(8), 10);
-    } else if (arg.startsWith('--symbol=')) {
-      symbol = arg.slice(9);
-    } else if (arg.startsWith('--timeout=')) {
-      timeoutMs = parseInt(arg.slice(10), 10);
-    }
+  let cliArgs: DiagnosticCliArgs;
+  try {
+    cliArgs = parseDiagnosticCliArgs(process.argv.slice(2));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`Error: ${message}`);
+    console.error(
+      'Usage: node --import tsx scripts/diagnose-orderbook-checksum.ts [--count=5] [--symbol=tBTCUSD] [--timeout=30000]',
+    );
+    process.exit(2);
   }
 
-  runDiagnostic({ symbol, targetCount, timeoutMs })
+  runDiagnostic(cliArgs)
     .then((outcome) => {
       console.log('--- Summary ---');
       console.log(`Total frames: ${outcome.totalFrames}`);
-      console.log(`Checksums evaluated: ${outcome.checksumsEvaluated} (Matches: ${outcome.matches}, Mismatches: ${outcome.mismatches})`);
+      console.log(
+        `Checksums evaluated: ${outcome.checksumsEvaluated} (Matches: ${outcome.matches}, Mismatches: ${outcome.mismatches})`,
+      );
       console.log(`Sequence gaps: ${outcome.sequenceGaps}`);
-      console.log(`Verdict: ${outcome.success ? 'PASS' : 'FAIL'}`);
+      if (outcome.environmentBlocked) {
+        console.log(`Verdict: ENVIRONMENT-BLOCKED (${outcome.blockedReason})`);
+      } else {
+        console.log(`Verdict: ${outcome.success ? 'PASS' : 'FAIL'}`);
+      }
       process.exit(outcome.success ? 0 : 1);
     })
     .catch((err) => {
