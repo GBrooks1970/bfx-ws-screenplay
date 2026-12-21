@@ -47,7 +47,7 @@ jobs:
       - run: npm run lint
       # Board drift-gate (portfolio P-13 Phase 3): the committed Kanban board is
       # generated from docs/backlog.md, so it goes stale the moment a risk moves.
-      # Pinned as an exact local devDependency (`portfolio-kanban-generator@1.2.0`),
+      # Pinned as an exact local devDependency (`portfolio-kanban-generator@1.2.1`),
       # so this gate is 100% deterministic and offline (zero npx network fetch).
       - run: npm run lint:kanban
       # Deterministic TypeScript unit suite + branch-coverage floor for the

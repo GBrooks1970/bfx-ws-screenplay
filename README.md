@@ -124,7 +124,7 @@ npm ci
 npm run audit:ci            # dependency-audit gate (see docs/dependency-audit-policy.md)
 npm run typecheck
 npm run lint
-npm run lint:kanban         # offline Kanban drift gate (local portfolio-kanban-generator@1.2.0)
+npm run lint:kanban         # offline Kanban drift gate (local portfolio-kanban-generator@1.2.1)
 npm run test:unit           # deterministic TypeScript unit suite (node:test, no network)
 npm run test:unit:coverage  # unit suite + >=80% branch-coverage floor over critical pure modules
 npm run test:smoke          # @smoke scenarios (SPEC-001, SPEC-002)
@@ -203,7 +203,7 @@ to drift independently, so upgrades are deliberate.
 | `@bahmutov/cypress-esbuild-preprocessor` | 2.2.8 | Latest; the preprocessor's documented bundler companion |
 | `esbuild` | 0.28.2 | Exact pin; bundler peer for `@bahmutov/cypress-esbuild-preprocessor` |
 | `eslint` / `typescript-eslint` | 10.17.0 / 8.76.0 | Current ESLint 10 stack (resolves `minimatch@11.0.20` cleanly) |
-| `portfolio-kanban-generator` | 1.2.0 | Exact local devDependency (zero transitive deps) for offline `lint:kanban` / `kanban:sync` |
+| `portfolio-kanban-generator` | 1.2.1 | Exact local devDependency (zero transitive deps) for offline `lint:kanban` / `kanban:sync` |
 | `typescript` | 5.9.3 | Strict mode throughout |
 | `ws` | 8.23.1 | The Node-side WebSocket client (ADR-001; updated in DEP-04) |
 

@@ -21,7 +21,7 @@ npm run test:smoke
 - **Unified Node 24 baseline (`ADR-009`):** `package.json#engines` is `>=24` (matching `.nvmrc`
   = `24` and GitHub Actions `node-version: 24`). Every static, audit, Kanban drift, deterministic
   unit + >=80% branch-coverage, and live Cypress gate runs uniformly on Node 24+.
-- **Offline Kanban drift gate:** `portfolio-kanban-generator@1.2.0` is pinned in `devDependencies`
+- **Offline Kanban drift gate:** `portfolio-kanban-generator@1.2.1` is pinned in `devDependencies`
   (zero transitive deps); `npm run lint:kanban` and `npm run kanban:sync` invoke local
   `generate-kanban` with zero `npx` network fetch.
 - **Weekly scheduled dependency audit:** `.github/workflows/dependency-audit.yml` runs every
