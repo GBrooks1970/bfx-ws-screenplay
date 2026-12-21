@@ -15,15 +15,26 @@ npm run audit:ci   # → npm audit --audit-level=high
   *and* dev dependencies (a compromised dev/test toolchain is still a supply-
   chain risk). Moderate and low findings are reported by a plain `npm audit` but
   do not fail the gate; they are triaged into the backlog instead.
-- **Where it runs:** every relevant CI path — both the `smoke` job (push / PR)
-  and the `extended` job (nightly / dispatch) in `.github/workflows/ci.yml` —
-  immediately after `npm ci`, so a vulnerable lockfile fails fast before any
-  suite runs.
+- **Where it runs:**
+  - Every relevant CI path — both the `smoke` job (push / PR) and the
+    `extended` job (nightly / dispatch) in `.github/workflows/ci.yml` —
+    immediately after `npm ci`, so a vulnerable lockfile fails fast before any
+    suite runs.
+  - Weekly scheduled dependency audit (`.github/workflows/dependency-audit.yml`,
+    Mondays 06:00 UTC, `workflow_dispatch`, and PRs touching dependency
+    manifests, audit policy, or the workflow). Captures lock-only JSON evidence
+    (`audit-full.json` and `audit-prod.json`), validates both files fail-closed
+    via `scripts/validateAuditEvidence.ts`, enforces zero production
+    vulnerabilities (`npm audit --omit=dev`) plus `npm run audit:ci`, uploads
+    `reports/audit/` for 7 days, and writes `$GITHUB_STEP_SUMMARY`.
 - **Local:** run `npm run audit:ci` before committing a lockfile change; run a
   bare `npm audit` to see the full moderate/low picture.
 
 ## Current state
 
+- **2026-12-21 (`BFX-MAINT-01`):** Retired EOL Node 20 (`engines.node: ">=24"`, `ADR-009`), upgraded the exact-pinned toolchain to `cypress@16.6.0`, `@badeball/cypress-cucumber-preprocessor@28.0.1`, `esbuild@0.28.2`, `eslint@10.17.0`, `typescript-eslint@8.76.0`, and pinned `portfolio-kanban-generator@1.2.0` as a zero-dependency local devDependency (removing `npx --yes`). Pruned all six obsolete root `overrides` (`mocha.diff`, `mocha.serialize-javascript`, `postcss`, `brace-expansion`, `js-yaml`, `nanoid`, `browserslist`) and added a single same-minor patch override `"semver": "^7.8.6"` to clear moderate ReDoS [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) on `@cucumber/cucumber@13.3.0`'s exact `semver@7.8.5` pin.
+- **Exact post-upgrade audit counts (2026-12-21, 380 audited packages):** `npm audit --omit=dev` reports **0 vulnerabilities**; `npm run audit:ci` passes with **0 CRITICAL, 0 HIGH**; full lockfile `npm audit --package-lock-only` reports **4 MODERATE, 0 LOW, 0 HIGH, 0 CRITICAL** (down from 15 MODERATE pre-upgrade / 12 MODERATE after DEP-04). ESLint, `typescript-eslint`, `semver`, `qs` (`6.17.2`), `cross-spawn` (`7.1.2`), and `brace-expansion` (`5.0.12`) are all clean.
+- **4 MODERATE dev-only entries remaining in DEP-03:** `glob@13.0.7` ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c)), `minimatch@10.2.6` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)), `mocha@12.0.3`, and `@badeball/cypress-cucumber-preprocessor@28.0.1`. No unverified cross-major `glob`/`minimatch` override is forced inside `mocha@12`; tracked openly in `DEP-03` with **0 active exceptions**.
 - **2026-12-05 (DEP-04):** advisories published on 1 and 4 December made the gate fail on the unchanged lockfile: `ws` 8.21.0 ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), HIGH) and `cross-spawn` 7.0.6 ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) CRITICAL; [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) HIGH). DEP-04 pins `ws` 8.23.1 and resolves `cross-spawn` 7.1.2 within existing parent ranges; full audit then reports **12 MODERATE**, zero LOW/HIGH/CRITICAL, and `npm run audit:ci` passes. No exception was needed: both findings had compatible fixes. Merged in PR #54 (`55bbd04`); exact-main CI #47559523751 passed.
 - **12 MODERATE entries after DEP-04:** @eslint/config-array, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @typescript-eslint/type-utils, @typescript-eslint/typescript-estree, @typescript-eslint/utils, eslint, find-cypress-specs, glob, minimatch, mocha, typescript-eslint. These remain DEP-03.
 - **2026-11-07:** zero HIGH/CRITICAL/LOW; `npm run audit:ci` passes. Full audit reports **19 MODERATE** affected package entries (including dependent chains, not distinct CVEs). This supersedes the 4 November snapshot of 21 MODERATE and one LOW.
@@ -98,11 +109,10 @@ in the cucumber preprocessor) by `npm run test:smoke`.
 
 ## Relationship to the pinned trio
 
-The audit remediations above touch only transitive packages and do **not**
-change the deliberately exact-pinned compatibility
-trio — `cypress`, `@badeball/cypress-cucumber-preprocessor`,
-`@bahmutov/cypress-esbuild-preprocessor` (+ `esbuild`). That trio is governed by
-backlog **Risk #1 (pinned-trio drift)**: the preprocessor caps Cypress at
-`<=15.17.0`, so the trio is bumped only together after checking the peer range.
-The `qs` remediation left the trio untouched; the live smoke gate covers its
-transitive Cypress path.
+The exact-pinned compatibility trio — `cypress@16.6.0`,
+`@badeball/cypress-cucumber-preprocessor@28.0.1`, and
+`@bahmutov/cypress-esbuild-preprocessor@2.2.8` (with `esbuild@0.28.2`) — is
+upgraded deliberately as a coordinated set after checking peer ranges and Node
+support (`ADR-009`). Routine transitive audit patches touch only leaf packages
+or lockfile resolutions within parent ranges; the single active root override
+is `"semver": "^7.8.6"` (same-minor patch bump for `@cucumber/cucumber@13.3.0`).

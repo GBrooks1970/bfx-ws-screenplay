@@ -10,15 +10,17 @@ Delivered the approved Issue 5 work for `bfx-ws-screenplay`:
 
 ## 1. Changes Implemented
 
-- [`session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.md`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.md) — Portfolio Handover v10 recording PR #48 merge `20c0605`, audit status (0 HIGH/CRITICAL/LOW, 19 MODERATE), and LIVE-01 diagnostic state.
-- [`session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.html`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.html) — P-09 companion HTML pairing for Handover v10.
-- [`session-notes/manifest.json`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/session-notes/manifest.json) — Updated handover registry registering Handover v10.
-- [`bfx-ws-screenplay/scripts/diagnose-orderbook-checksum.ts`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/scripts/diagnose-orderbook-checksum.ts) — Standalone diagnostic tool subscribing with combined flags 196608 (`CHECKSUM` 131072 | `SEQ_ALL` 65536) to check sequence monotonicity and raw wire tokens.
-- [`bfx-ws-screenplay/package.json`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/package.json) — Registered npm script `"diagnose:checksum": "node --import tsx scripts/diagnose-orderbook-checksum.ts"`.
-- [`bfx-ws-screenplay/test/unit/diagnose-checksum.test.ts`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/test/unit/diagnose-checksum.test.ts) — 11 deterministic unit tests covering sequence monotonicity checks, sequenced frame parsing, and book folding verification.
-- [`bfx-ws-screenplay/docs/implementation-plans/2026-11-07_live-01-investigation-and-backlog-alignment.md`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/docs/implementation-plans/2026-11-07_live-01-investigation-and-backlog-alignment.md) — Approved implementation plan updated with delivery outcome.
-- [`bfx-ws-screenplay/docs/implementation-plans/_index.md`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/docs/implementation-plans/_index.md) — Updated plan table with approval and delivery status.
-- [`bfx-ws-screenplay/docs/backlog.md`](file:///d:/_CLAUDE_COWORK/PROJ001/claude-outputs/test-automation-portfolio/bfx-ws-screenplay/docs/backlog.md) — Added update note under Risk LIVE-01 for diagnostic harness delivery.
+> Repair note (2026-12-21, owner-authorised under `BFX-MAINT-01 v1` Q5(a)): replaced nine machine-local `file:///d:/_CLAUDE_COWORK/` links below with portable/repository-relative references; all historical prose and metrics remain untouched.
+
+- `session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.md` (portfolio root) — Portfolio Handover v10 recording PR #48 merge `20c0605`, audit status (0 HIGH/CRITICAL/LOW, 19 MODERATE), and LIVE-01 diagnostic state.
+- `session-notes/bfx-ws-screenplay_session-notes_v10_20261107T1745Z.html` (portfolio root) — P-09 companion HTML pairing for Handover v10.
+- `session-notes/manifest.json` (portfolio root) — Updated handover registry registering Handover v10.
+- [`scripts/diagnose-orderbook-checksum.ts`](../../scripts/diagnose-orderbook-checksum.ts) — Standalone diagnostic tool subscribing with combined flags 196608 (`CHECKSUM` 131072 | `SEQ_ALL` 65536) to check sequence monotonicity and raw wire tokens.
+- [`package.json`](../../package.json) — Registered npm script `"diagnose:checksum": "node --import tsx scripts/diagnose-orderbook-checksum.ts"`.
+- [`test/unit/diagnose-checksum.test.ts`](../../test/unit/diagnose-checksum.test.ts) — 11 deterministic unit tests covering sequence monotonicity checks, sequenced frame parsing, and book folding verification.
+- [`docs/implementation-plans/2026-11-07_live-01-investigation-and-backlog-alignment.md`](../implementation-plans/2026-11-07_live-01-investigation-and-backlog-alignment.md) — Approved implementation plan updated with delivery outcome.
+- [`docs/implementation-plans/_index.md`](../implementation-plans/_index.md) — Updated plan table with approval and delivery status.
+- [`docs/backlog.md`](../backlog.md) — Added update note under Risk LIVE-01 for diagnostic harness delivery.
 
 ## 2. Verification & Test Evidence
 

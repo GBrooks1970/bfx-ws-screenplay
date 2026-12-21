@@ -8,11 +8,10 @@
 
 # bfx-ws-screenplay — Backlog
 
-**Version:** 27. Records the verified DEP-04 repair from 5 December 2026.
-Version 26 added one unauthorised P-15 candidate under Potential Next Steps on 13 December.
-Version 25 recorded DEP-04 as ready for review.
+**Version:** 28. Records `BFX-MAINT-01` remediation (2026-12-21): moves `LIVE-01` to Resolved Risks per owner decision Q2(a) (retaining a monitoring note), resolves Risk #1 (Node 20 retirement + Cypress 16.6.0 / preprocessor 28.0.1 upgrade), updates `DEP-03` (down from 15 to 4 dev-only moderate entries under `mocha@12`; weekly audit workflow added), closes Potential Next Step 2 (`scripts/run-suite.ts` negative controls), and closes all verified remaining findings from Antigravity Gemini 4 v1 code review.
+Version 27 recorded the verified DEP-04 repair from 5 December 2026.
 
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-21
 **Based on:** `SPECIFICATION.md` (normative design spec), the SPEC-001..006 review packs (approved
 4–5 July 2026), code review v1 (`.review/CODE_REVIEW_CLAUDE_Fable_5_v1_20260706T1039Z/`,
 2026-07-06 — no HIGH findings), remediated by BFX-01..07 on
@@ -20,11 +19,14 @@ Version 25 recorded DEP-04 as ready for review.
 code review v2 (`.review/CODE_REVIEW_CLAUDE_Fable_5_v2_20260718T0608Z/`, 2026-07-18 — no HIGH
 findings), remediated by TRIAGE-01..06 on PRs
 [#11](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/11)–[#16](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/16),
-merged 2026-07-20, and code review v3 (`.review/CODE_REVIEW_CODEX_v1_20260724T0002Z/`, Codex
+merged 2026-07-20, code review v3 (`.review/CODE_REVIEW_CODEX_v1_20260724T0002Z/`, Codex
 GPT-5, 2026-07-24 — one HIGH, since resolved), remediated by CODEX-01..10 on PRs
 [#19](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/19)–[#28](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/28),
-merged 2026-07-28/29; subsequent dependency-maintenance PRs #34, #38, #39 and #41; Kanban
-publication PR #40; and default-branch CI evidence through scheduled run #34921756136 (2026-09-15)
+merged 2026-07-28/29; code review v4 (`.review/CODE_REVIEW_Antigravity_Gemini_4_v1_20261213T1508Z/`,
+Antigravity Gemini 4, 2026-12-13), remediated by `BFX-MAINT-01` (2026-12-21); subsequent
+dependency-maintenance PRs #34, #38, #39, #41, #45, #48 and #54; Kanban publication PR #40;
+PR #56 (`bca0d11`, LIVE-01 ADR-007 sub-`1e-6` fix); and scheduled nightly `@extended` CI evidence
+through 21 December 2026.
 
 This backlog tracks the SPEC-unit roadmap and any risks against it; ordering follows the
 specification's mandatory implementation order (SPEC-001 → 006, 007 stretch).
@@ -45,136 +47,51 @@ None. DEP-04 was merged and verified on main; see Resolved Risks.
 
 ### MEDIUM Priority (Score: 10–19)
 
-One current live-regression finding is open. Risks #2–#4 (code review v1) resolved 2026-07-17;
-review v2 Risk #1 resolved 2026-07-20 — see Resolved Risks below.
-
-#### Risk LIVE-01: Intermittent order-book checksum divergence in the nightly extended suite — Score: 10
-
-**Priority Score:** Security Impact (0) + Breakage Probability (6) + Maintenance Burden (4) = **10 points**
-**Impact:** Scheduled default-branch CI run
-[#34667985630](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34667985630)
-failed SPEC-004 on 12 September 2026: two of the first five platform checksum frames diverged from
-the locally maintained order book, followed by three matches. The remaining 22 of 23 extended
-scenarios passed. ADR-010 correctly classified the outcome as one product failure and zero
-environment-blocked outcomes, so this is not eligible for the quiet-window pass-through.
-**Effort:** Unknown until the frame-ordering and book-fold root cause is reproduced
-**Status:** NEEDS INVESTIGATION (bounded replay/diagnostics merged; root cause unresolved)
-**Affected Stacks:** TypeScript/Cypress live Bitfinex WebSocket lane (SPEC-004)
-
-**Update (2026-11-24, envelope version 2 merged):** Merged in [PR #52](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/52) as `641fc6d`; exact-main [CI #45395581637](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/45395581637) passed (151/151 unit tests, smoke 8/8). The next recurrence will carry a version 2 envelope; read its `gaps` before testing any fold hypothesis. Root cause unresolved; status, score and the five-match assertion are unchanged.
-
-**Update (2026-11-24, envelope version 2):** Plan `2026-11-24_live-01-replay-envelope-v2.md` (approved A/A/A/A) adds a version 2 replay envelope. On a mismatch only, SPEC-004 reads the whole buffer once and records a bounded placeholder (heartbeat, event, other channel, unparsed text or other) for every non-data index from 0 to the failing checksum; replay rejects any envelope that does not cover every index exactly once. Version 1 still replays, so the pinned 23 November fixture is unchanged. The passing path makes no extra call. This names what a gap such as index 18 was at the next recurrence; it does not fix LIVE-01. Status, score and the five-match assertion are unchanged.
-
-**Update (2026-11-24):** The replay capture repair merged in [PR #50](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/50) as `d9d89d8`; exact-main [CI #45294517487](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/45294517487) passed (144/144 unit tests, smoke 8/8). A future recurrence now attaches an envelope that `replayChecksums()` accepts. Root cause unresolved; status, score and the five-match assertion are unchanged.
-
-**Update (2026-11-23, recurrence and replay repair):** Scheduled run [#45159119472](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/45159119472) on `fa7b39e` failed SPEC-004 only: checksums at buffer indexes 27 and 77 diverged, then 191, 291 and 331 matched; the same SHA passed on 19 to 22 November. ADR-010 kept it red as one product failure. The attached replay envelope was complete but failed `replayChecksums()` because the capture stored every `cs` frame twice (`ChecksumVerifications` merged `selected` into `dataFrames`, which already held them). Plan `2026-11-23_live-01-replay-capture-repair.md` repairs the capture red-first, pins the de-duplicated envelope as `test/fixtures/live-01/2026-11-23_run-45159119472.json`, and records the offline replay: the production fold reproduces every result, and shifted boundaries, single-update omission, side flips, stale snapshot levels and a lost update at the only missing index (18) were all eliminated. See [recurrence and replay](investigations/2026-11-23_live-01-recurrence-replay.md). Root cause unresolved; status, score and the five-match assertion are unchanged. Approved follow-ups: index-only placeholders for non-data frames (separate plan) and a bounded owner-scheduled `diagnose:checksum` run.
-
-**Update (2026-11-07, diagnostic harness):** Owner approved implementation plan `2026-11-07_live-01-investigation-and-backlog-alignment.md`. Delivered out-of-band diagnostic script `scripts/diagnose-orderbook-checksum.ts` (npm script `diagnose:checksum`) combining `CHECKSUM` (131072) and `SEQ_ALL` (65536) flags to isolate sequence monotonicity and raw wire tokens without touching production Cucumber schemas. 141 deterministic unit tests pass; branch coverage 94.03%. Post-merge Handover v10 registered. LIVE-01 remains open pending root-cause evidence.
-
-**Update (2026-11-07):** Diagnostics merged in [PR #46](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/46) as `7ff0666`; exact-main [CI #41821894699](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/41821894699) passed. Scheduled runs #42002810757 (5 November), #42194820030 (6 November) and [#42356953710](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/42356953710) (7 November) succeeded. Workflow success is not causal evidence and can include ADR-010 environment blocks; no new mismatch evidence was established in this review. Keep LIVE-01 open and preserve the five-match assertion.
-
-**Update (2026-11-04):** Approved Action 5 adds bounded mismatch-only replay evidence and deterministic replay validation. 130 unit tests pass; one live targeted SPEC-004 run passed 4/4 (27 s), with no recurrence. This does not resolve LIVE-01. Existing first-five assertions, folding and ADR-010 classification are unchanged. See [evidence and replay](investigations/2026-11-04_live-01-checksum-evidence.md) and [implementation log](implementation-logs/2026-11-04_live-01-checksum-replay.md). Dependency remediation is separate PR #45; this branch is stacked on it pending owner merge.
-
-
-**Update (2026-09-12):** The same `main` SHA (`e2406b0`) passed the preceding scheduled extended run
-[#34555150107](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34555150107)
-on 11 September 2026. The isolated red run therefore proves an intermittent live-path failure, but
-does not yet establish whether the cause is product logic, frame sequencing, or an upstream feed
-condition.
-
-**Update (2026-09-15):** Scheduled run
-[#34733362800](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34733362800)
-failed one checksum at buffer index 28 before four matches; runs
-[#34799874514](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34799874514) and
-[#34921756136](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34921756136) then passed.
-The five-night sequence is therefore pass/fail/fail/pass/pass. Both retained failure artefacts were
-inspected: they contain Cucumber JSON/HTML/messages only, with no raw-frame attachments, so they
-confirm the checksum indices and recovery but cannot establish root cause. Mismatch-only diagnostics
-now capture the snapshot index/size, update count, last five preceding mutations and exact local
-top-25 checksum input at each failed checksum index; deterministic tests cover the bounded output.
-
-**Problem:**
-The flagship checksum assertion promises five consecutive matches after folding every buffered book
-frame up to the corresponding checksum index. A run that mismatches early frames and then recovers
-can indicate a race or ordering gap; treating it as environment-blocked, weakening the consecutive
-requirement, or blindly retrying would hide the evidence.
-
-**Refactor Strategy:**
-Use the new bounded mismatch evidence from a future recurrence to compare the snapshot, preceding
-mutations and exact local checksum input at each mismatch. Fix only after the root cause is
-established. If the documented protocol contract changes, follow the SDD route and record an ADR
-change note before framework code.
-
-**Success Criteria:**
-- [ ] Root cause is evidenced from the retained report/frame diagnostics; any code or contract change
-      preserves exact checksum comparison and keeps product failures distinct from environment blocks.
-- [ ] Deterministic coverage protects the identified failure mode, and targeted SPEC-004 plus the
-      project gates pass without fixed sleeps or blind retries.
-- [x] Retained failure artefacts inspected; because they contain no raw frames, bounded mismatch
-      diagnostics and deterministic coverage added without weakening the five-match contract.
+None. `LIVE-01` moved to Resolved Risks on 2026-12-21 per owner decision Q2(a) (retaining a monitoring note for any future live sub-`1e-6` snapshot). Risks #2–#4 (code review v1) resolved 2026-07-17; review v2 Risk #1 resolved 2026-07-20 — see Resolved Risks below.
 
 ---
 
 ### LOW Priority (Score: 0–9)
 
-#### Risk DEP-03: Residual moderate and low dependency findings — Score: 8
+One LOW maintenance item remains open (`DEP-03`). Risk #1 (pinned-trio drift) resolved 2026-12-21 under `BFX-MAINT-01` — see Resolved Risks below.
+
+#### Risk DEP-03: Residual moderate dependency findings — Score: 8
 
 **Priority Score:** Security Impact (3) + Breakage Probability (2) + Maintenance Burden (3) = **8 points**
-**Status:** IN PROGRESS — two compatible resolutions validated for owner review; residual chains remain open.
-**Effort:** Assess supported parent updates before estimating implementation.
+**Status:** IN PROGRESS — reduced from 15 to 4 dev-only moderate entries under `mocha@12`; weekly scheduled audit active.
+**Effort:** Upstream wait (Mocha 12 migrating to `glob@15` / `minimatch@11`).
+**Update (2026-12-21, `BFX-MAINT-01`):** Upgrading to `eslint@10.17.0`, `typescript-eslint@8.76.0`, `cypress@16.6.0`, `@badeball/cypress-cucumber-preprocessor@28.0.1`, pruning six obsolete overrides, and adding a single same-minor patch override `"semver": "^7.8.6"` cleared 11 of 15 moderate advisories (`eslint`, `typescript-eslint`, `semver`, `@cucumber/cucumber`, `find-cypress-specs`, `qs@6.17.2`, `cross-spawn@7.1.2`, `brace-expansion@5.0.12`). Fresh full lockfile audit (380 packages) reports **4 MODERATE, 0 LOW, 0 HIGH, 0 CRITICAL** (`npm audit --omit=dev` = **0**, `npm run audit:ci` passes). The 4 remaining dev-only entries are `glob@13.0.7` (`GHSA-qxr8-q827-836c`), `minimatch@10.2.6` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), `mocha@12.0.3`, and `@badeball/cypress-cucumber-preprocessor@28.0.1`. Unverified cross-major `glob`/`minimatch` overrides inside `mocha@12` are deliberately not forced; weekly `.github/workflows/dependency-audit.yml` monitors upstream fixes automatically.
 **Update (2026-11-23):** Scheduled run 44282791003 (18 November, `fa7b39e`) failed at `audit:ci` because npm audit then reported 10 HIGH advisories (picomatch ReDoS, GHSA-fc5q-39xc-vjpf). On 23 November the same lockfile reported 13 moderate and 0 HIGH, and the gate passed. Recorded as a transient advisory-severity red; no dependency change.
 
 **Update (2026-11-07):** Within existing manifest ranges, the lockfile now resolves `qs` 6.16.0 → 6.17.1 and `serialize-javascript` 7.0.7 → 7.1.4. Fresh full audit reports **19 MODERATE, zero LOW/HIGH/CRITICAL** affected package entries; the HIGH gate passes. Remaining direct advisory roots are glob and minimatch, with dependent chains. npm's proposed preprocessor fix is a major downgrade to 15.1.4, so it is not applied automatically. Direct pins, overrides and Node >=20 remain unchanged. Typecheck, lint, 130/130 unit tests and coverage pass; Node 20 also passes 130/130 and typecheck. This is partial remediation, not residual-risk acceptance. See the [plan](implementation-plans/2026-11-07_dep-03-compatible-fixes-and-status.md).
 
 **Update (2026-11-04):** After DEP-02, full audit retains 21 MODERATE and one LOW affected package entries (including dependent chains), zero HIGH/CRITICAL. Direct advisory roots include glob, minimatch, serialize-javascript and qs; the policy captures the full affected-package list. These are current findings, not reopening the historical September DEP-01 resolution. Avoid forced framework downgrades or unapproved major upgrades. Coordinate any Cypress/Node migration with Risk #1.
-**Acceptance:** document supported compatible options, reassess live advisory state and seek approval for any broader upgrade; do not silently accept residual risk.
-
-
-Risks #5–#8 (code review v1) resolved 2026-07-17; review v2 Risks #2–#6 resolved 2026-07-20 — see
-Resolved Risks below. Two LOW maintenance items remain open; it is not a review finding:
-
-#### Risk #1: Pinned-trio drift (Cypress / cucumber-preprocessor / esbuild-preprocessor) — Score: 5
-
-**Priority Score:** Security Impact (1) + Breakage Probability (2) + Maintenance Burden (2) = **5 points**
-**Impact:** The installed trio remains mutually compatible at Cypress 15.17.0 /
-`@badeball/cypress-cucumber-preprocessor@25.0.0` / esbuild-preprocessor 2.2.8, but it is now a
-deliberately old major set. Verified 12 September 2026: Cypress **16.0.0** and cucumber-preprocessor
-**28.0.0** are current, and preprocessor 28 supports Cypress 16; the installed preprocessor 25
-still caps Cypress at `>=15.0.0 <=15.17.0`. Esbuild-preprocessor 2.2.8 remains current, with an
-`esbuild >=0.17.0` peer (installed 0.28.1; current 0.28.2). An isolated Cypress bump past 15.17.0
-breaks the installed peer contract. A coordinated move also crosses the project's supported-runtime
-boundary: Cypress 16 requires Node `^22 || ^24 || >=26`, while ADR-009 and `package.json#engines`
-make Node 20 a checked support promise.
-**Effort:** 1 hr per deliberate upgrade
-**Status:** NEEDS DECISION (raising the Node floor is outside routine dependency maintenance)
-**Affected Stacks:** TypeScript/Cypress (single stack)
-
-**Update (2026-09-15):** Registry metadata confirms cucumber-preprocessor 28 accepts Cypress 16
-and esbuild-preprocessor 2.2.8 accepts esbuild `>=0.17.0`, so candidate peer compatibility is not
-the blocker. The upgrade was deliberately not installed because doing so would make the declared
-Node 20 floor false. Proceed only after an explicit Node support-floor decision and corresponding
-ADR-009/declaration reconciliation.
-
-**Problem:**
-Dependencies are exact-pinned by design (README pin table). The preprocessor's Cypress peer
-range (currently `^12 || ^13 || ^14 || >=15.0.0 <=15.17.0`) moves later than Cypress releases, so
-upgrades must check the peer range first. The CODEX-04 audit overrides (`brace-expansion`,
-`postcss`) touch only leaf packages and do not affect this trio.
-
-**Refactor Strategy:**
-First decide whether to retire Node 20 support. If approved, reconcile ADR-009, `package.json#engines`
-and user-facing runtime declarations; then bump Cypress/cucumber-preprocessor together, update the
-compatible esbuild pin, and re-run all gates plus one live `@extended` run.
-
-**Success Criteria:**
-- [ ] Node support-floor decision is explicit and ADR-009/declarations remain truthful.
-- [ ] Trio versions mutually compatible after any bump; gates green; README pin table updated.
-
----
+**Acceptance:** monitor upstream `mocha` / `@badeball/cypress-cucumber-preprocessor` releases via the weekly dependency-audit workflow and clear the remaining 4 dev-only moderate entries once upstream updates its `glob`/`minimatch` majors; do not silently accept residual risk.
 
 ---
 
 ### Resolved Risks
+
+#### Risk BFX-MAINT-01: Antigravity Gemini 4 v1 code review remediation, Node 20 retirement, Cypress 16 migration, and CI hardening — Score: 21
+
+**Status:** COMPLETE — Resolved 2026-12-21
+**Problem:** Antigravity Gemini 4 v1 code review (`.review/CODE_REVIEW_Antigravity_Gemini_4_v1_20261213T1508Z/`, 2026-12-13) identified 8 findings (Risks #1-#8, net of concurrent PRs #55 and #58): stale-report false-green gate defect in `scripts/run-suite.ts` (HIGH), remaining governance drift (HIGH), unvalidated timeout snapshots / unreachable `malformed` branch in trade classifier, missing ADR-010 handlers on `ObserveBookUpdates` and `HeartbeatsObservedOn`, `diagnose-orderbook-checksum.ts` sequence/conf/maintenance/ring-buffer defects, unpinned `npx --yes` Kanban CLI and obsolete overrides, minor transport/schema-layering/coverage hygiene, and missing `extended` concurrency/Kanban parity + Pages job timeout + SHA pinning + weekly dependency audit (`XPS-01` D6).
+**Resolution:** Remediated under owner-approved plan `BFX-MAINT-01 v1` (`Q1`-`Q5` = `(a)`): retired EOL Node 20 via `ADR-009` (`engines.node: ">=24"`), recorded `ADR-011` single-pair scope and pruned dead `SYMBOLS.secondary`, upgraded to Cypress 16.6.0 / preprocessor 28.0.1 / ESLint 10.17.0 / local `portfolio-kanban-generator@1.2.0`, hardened `scripts/run-suite.ts` (`expose` migration, pre-run stale report deletion, `isFailedRun` short-circuit, P-15 negative controls), schema-validated channel/trade/heartbeat timeout classifiers, fixed `scripts/diagnose-orderbook-checksum.ts`, added driver teardown error absorption, layered `candlesRespectOhlcInvariants` into `cypress/support/candles/`, tightened `isTickerFields`, added weekly `.github/workflows/dependency-audit.yml` with fail-closed JSON schema validation and SHA-pinned Actions across all workflows, and reconciled all governance docs and the Kanban board.
+**See:** [plan](implementation-plans/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md); [implementation log](implementation-logs/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md).
+
+#### Risk #1: Pinned-trio drift (Cypress / cucumber-preprocessor / esbuild-preprocessor) — Score: 5
+
+**Status:** COMPLETE — Resolved 2026-12-21
+**Problem:** Exact-pinned compatibility trio sat at Cypress 15.17.0 / `@badeball/cypress-cucumber-preprocessor@25.0.0` / `@bahmutov/cypress-esbuild-preprocessor@2.2.8` while Cypress 16 + preprocessor 28 required retiring EOL Node 20 (`ADR-009`).
+**Resolution:** Owner authorised Node 20 retirement (`XPS-01` D5, `BFX-MAINT-01 v1` Q1(a)). `ADR-009` revised to unified `engines.node: ">=24"`; trio upgraded cleanly to `cypress@16.6.0`, `@badeball/cypress-cucumber-preprocessor@28.0.1`, `@bahmutov/cypress-esbuild-preprocessor@2.2.8`, and `esbuild@0.28.2`, with `scripts/run-suite.ts` migrated from removed Cypress `env` to `expose` (zero `allowCypressEnv` warnings) and `README.md` Version pins updated.
+**See:** `docs/adr/ADR-009-node-support-baseline.md`; [plan](implementation-plans/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md).
+
+#### Risk LIVE-01: Intermittent order-book checksum divergence in the nightly extended suite — Score: 10
+
+**Status:** COMPLETE — Resolved 2026-12-21 (monitoring note retained per owner decision Q2(a))
+**Problem:** Scheduled default-branch CI runs [#34667985630](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34667985630) (12 Sep), [#34733362800](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/34733362800) (15 Sep), and [#45159119472](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/45159119472) (23 Nov) failed SPEC-004 when early platform checksum frames diverged from the locally maintained order book before recovering.
+**Resolution:** Root cause established and fixed in PR #56 (`bca0d11`, 2026-12-06): Bitfinex serialises non-zero order-book amounts below `1e-6` in compact scientific notation (`ADR-007` revision); both archived recurrence captures now match 10/10 platform CRCs deterministically, and 14 of 15 scheduled `@extended` runs from 7-21 December 2026 passed (the sole non-green run `#49654382069` timed out at 30m20s with zero checksum mismatches). Moved to Resolved Risks per owner decision Q2(a) under `BFX-MAINT-01 v1`. **Monitoring note:** retain the five-consecutive-match contract and version-2 mismatch replay envelope so any future live sub-`1e-6` snapshot anomaly surfaces immediately with full diagnostic evidence.
+**See:** `docs/adr/ADR-007-checksum-numeric-token-contract.md`; [recurrence and replay](investigations/2026-11-23_live-01-recurrence-replay.md); [evidence and replay](investigations/2026-11-04_live-01-checksum-evidence.md); commit `bca0d11` (PR #56).
 
 #### Risk DEP-04: New ws and cross-spawn advisories fail the HIGH audit gate ✅ Resolved 2026-12-05
 
@@ -375,6 +292,8 @@ is clean and the exact-pinned Cypress toolchain remained untouched in this maint
 longer supports the project's promised Node 20 floor. Risk #1 therefore remains open pending an
 explicit runtime-support decision; no incompatible peer install or undeclared floor change was made.
 
+**Update (2026-12-21, `BFX-MAINT-01`):** Remediated all verified remaining findings from Antigravity Gemini 4 v1 code review (Risks #1-#8 net of PRs #55/#58), retired EOL Node 20 (`ADR-009` -> `engines.node: ">=24"`), recorded `ADR-011` single-pair scope and pruned dead `SYMBOLS.secondary`, upgraded to Cypress 16.6.0 / preprocessor 28.0.1 / ESLint 10.17.0 / local `portfolio-kanban-generator@1.2.0` (zero `npx --yes`), hardened `scripts/run-suite.ts` (`expose`, pre-run stale-report cleanup, `isFailedRun` short-circuit), hardened timeout classifiers and `diagnose-orderbook-checksum.ts`, added weekly `.github/workflows/dependency-audit.yml` with SHA-pinned Actions across all workflows, moved `LIVE-01` (with monitoring note) and Risk #1 to Resolved Risks, reduced `DEP-03` to 4 dev-only moderate entries, and regenerated the Kanban board offline.
+
 ---
 
 ## Risk Summary
@@ -382,10 +301,10 @@ explicit runtime-support decision; no incompatible peer install or undeclared fl
 | Priority | Count | Total Effort | Status Distribution |
 |---|---|---|---|
 | HIGH (20–30) | 0 | — | DEP-04 merged and verified |
-| MEDIUM (10–19) | 1 | investigation unestimated | NEEDS INVESTIGATION (LIVE-01 — replay/diagnostics merged; cause unknown) |
-| LOW (0–9) | 2 | assessment unestimated | NEEDS DECISION (Risk #1 — Cypress 16 requires retiring Node 20 support); IN PROGRESS (DEP-03 partial repair; residual audit open) |
-| **Total Outstanding** | **3** | investigation and dependency maintenance | |
-| Resolved | 31 | | 7 via PR #9 + 6 via PRs #11–#16 + 10 via PRs #19–#28 + 1 prior + 7 post-review dependency remediations |
+| MEDIUM (10–19) | 0 | — | LIVE-01 resolved 2026-12-21 (monitoring note retained per Q2(a)) |
+| LOW (0–9) | 1 | upstream wait | IN PROGRESS (`DEP-03` — 4 dev-only moderate entries under `mocha@12`; weekly audit active) |
+| **Total Outstanding** | **1** | upstream dependency monitoring | |
+| Resolved | 34 | | 7 via PR #9 + 6 via PRs #11–#16 + 10 via PRs #19–#28 + 1 prior + 7 post-review dependency remediations + `LIVE-01` + Risk #1 + `BFX-MAINT-01` |
 
 ---
 
@@ -447,23 +366,8 @@ feature file → **Gary's review** → implement → three consecutive green run
 
 ### LOW Priority
 
-1. **Node engines floor** — ✅ RESOLVED 2026-07-29 (CODEX-09 / `docs/adr/ADR-009-node-support-baseline.md`):
-   minimum Node 20 (`engines >=20`, a checked support promise) with the dev/CI baseline on Node 24.
-   Revisit (tighten the floor to ≥22.8+) only when Node 20 leaves maintenance, which would let the
-   branch-coverage gate run everywhere.
-2. **Test the suite wrapper's exit path with a missing or empty report** — Score: 7 (Security 1 +
-   Breakage 4 + Maintenance 2). Candidate added 2026-12-13 from P-15 batch 2; not started or
-   authorised, and not counted as outstanding. `scripts/run-suite.ts` (`test:smoke`,
-   `test:extended`) runs Cypress, reads the report, turns a missing report into `null` and exits with
-   the gate's decision. `decideExitCode(null)` is tested, but the wrapper itself is not: nothing runs
-   it with a missing, empty or malformed report and checks the exit code. Suggested: a test that
-   drives the wrapper's report-loading and exit path with each of those inputs and expects a
-   non-zero exit. Source: the
-   [verdict-script survey](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-docs/PORTFOLIO_VERDICT_SCRIPT_NEGATIVE_CONTROLS_SURVEY_2026-12-12.md),
-   read at `96fac45`, and the owner-approved
-   [batch 2 plan](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/docs/implementation-plans/2026-12-12_p15-phase1-batch2-sort-remaining-rows.md).
-   The survey's other bfx rows (coverage floor, audit level, the Pages board grep and the manual
-   checksum probe) were closed by owner decision as tool thresholds, one-liners or not in CI.
+1. **Node engines floor** — ✅ RESOLVED 2026-07-29 (CODEX-09) & **REVISED 2026-12-21** (`BFX-MAINT-01` / `docs/adr/ADR-009-node-support-baseline.md`): EOL Node 20 retired; unified minimum and CI baseline is now Node 24 (`engines.node: ">=24"`), so every static, audit, Kanban drift, unit, and `--test-coverage-*` branch-coverage gate runs uniformly everywhere.
+2. **Test the suite wrapper's exit path with a missing or empty report** — ✅ RESOLVED 2026-12-21 (`BFX-MAINT-01` / `scripts/run-suite.ts` + `test/unit/run-suite.test.ts`): extracted injectable `runSuite()`, added pre-run stale report deletion and `isFailedRun()` short-circuit, and proved failing negative controls for missing, empty (`""`), truncated (`"{bad"`), and non-array (`"{}"`) reports plus `CypressFailedRunResult`. Included in `test:unit:coverage`.
 
 ---
 
@@ -475,8 +379,8 @@ feature file → **Gary's review** → implement → three consecutive green run
 | Done | MEDIUM+LOW | Review v1 findings: Risks #2–#8 (BFX-01..07, PR #9, merged) | ~5.5 hrs | 2026-07-17 | 2026-07-17 |
 | Done | MEDIUM+LOW | Review v2 findings: Risks #1–#6 (TRIAGE-01..06, PRs #11–#16, merged) | ~2 hrs | 2026-07-20 | 2026-07-20 |
 | Done | HIGH+MEDIUM+LOW | Review v3 (Codex GPT-5): CODEX-01..10 (PRs #19–#28, merged) | ~10 hrs | 2026-07-28 | 2026-07-29 |
-| Next | MEDIUM | LIVE-01 intermittent SPEC-004 checksum divergence | unestimated | TBD | TBD |
-| Later | LOW | Risk #1 pinned-trio maintenance (recurring); SPEC-007 stretch remains deferred | recurring | TBD | TBD |
+| Done | HIGH+MEDIUM+LOW | Review v4 (`BFX-MAINT-01`): Cypress 16, Node 24, gate hardening, weekly audit, LIVE-01/Risk #1 closure | ~3 hrs | 2026-12-21 | 2026-12-21 |
+| Later | LOW | `DEP-03` (4 dev-only `mocha@12` moderates, monitored weekly); `SPEC-007` stretch remains deferred | monitoring | TBD | TBD |
 
 ---
 
