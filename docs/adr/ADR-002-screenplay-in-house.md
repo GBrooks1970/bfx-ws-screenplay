@@ -9,7 +9,7 @@ the pattern, not merely consuming it.
 
 **Reference-implementation note (4 July 2026):** the core is a
 **Cypress-adapted derivative of
-[hand-baked-screenplay-pattern](https://github.com/GBrooks1970/hand-baked-screenplay-pattern)**,
+[hand-baked-screenplay-pattern](https://github.com/NeoCognitus70/hand-baked-screenplay-pattern)**,
 mirroring its vocabulary and API surface (`Actor.whoCan`, `attemptsTo`,
 `abilityTo`, the Ability/Task/Interaction/Question separation, the
 `Ensure`/`Expectation` style) — ported, not consumed as a dependency:

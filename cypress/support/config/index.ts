@@ -44,10 +44,8 @@ export const TIMEOUTS = {
 } as const;
 
 export const SYMBOLS = {
-  /** High-liquidity primary (spec Section 11, confirmation 1). */
+  /** High-liquidity primary (spec Section 11, confirmation 1; ADR-011 single-pair scope). */
   primary: 'tBTCUSD',
-  /** Second parameterised pair for SPEC-004 outlines. */
-  secondary: 'tETHUSD',
   /**
    * Quiet pair for heartbeat scenarios, selected empirically 5 July 2026
    * (SPEC-006 review Q2, approved): lowest 24 h quote volume in the REST

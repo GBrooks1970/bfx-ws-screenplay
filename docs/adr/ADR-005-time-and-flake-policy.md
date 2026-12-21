@@ -30,3 +30,12 @@ with an explicit timeout constant in one configuration module
   [ADR-010](./ADR-010-quiet-window-classification-and-gating.md).
 - **Still no blind retries.** A quiet market is classified and reported, never
   re-rolled; every wait remains a single bounded condition-wait.
+
+**Reconciliation note (2026-12-21, `BFX-MAINT-01`):** While the original July
+2026 specification note listed a 30-second heartbeat constant, `heartbeatWaitMs`
+in `cypress/support/config/index.ts` was raised to **`45_000` ms (45 s)** during
+SPEC-006 review Q3 (approved) because two 15-second idle heartbeats can take
+~30 s and left zero margin. All channel-specific wait constants
+(`connectionMs: 5_000`, `messageWaitMs: 10_000`, `updateWaitMs: 30_000`,
+`candleUpdateWaitMs: 45_000`, `heartbeatWaitMs: 45_000`) remain centralised in
+`cypress/support/config/index.ts` with no fixed sleeps.
