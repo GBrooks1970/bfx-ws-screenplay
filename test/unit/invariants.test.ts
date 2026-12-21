@@ -9,6 +9,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sidesPureAndOrdered, strictlyAscending, strictlyDescending } from '../../cypress/support/books';
 import type { BookSideEntry, SortedBookSides } from '../../cypress/support/books';
+import { candlesRespectOhlcInvariants } from '../../cypress/support/candles';
 import { ohlcInvariantsHold, type CandleFields } from '../../cypress/schemas';
 
 const entry = (price: number, amount: number): BookSideEntry => ({ price, count: 1, amount });
@@ -67,5 +68,15 @@ describe('ohlcInvariantsHold', () => {
     assert.equal(ohlcInvariantsHold(candle(62570, 62696, 62710, 62580, 12.5)), false); // open < low
     assert.equal(ohlcInvariantsHold(candle(62600, 62720, 62710, 62580, 12.5)), false); // close > high
     assert.equal(ohlcInvariantsHold(candle(62600, 62696, 62710, 62580, -1)), false); // negative volume
+  });
+
+  test('candlesRespectOhlcInvariants Screenplay expectation verifies valid arrays and throws AssertionError on invalid ones', () => {
+    const valid = candle(62600, 62696, 62710, 62580, 12.5);
+    const invalid = candle(62570, 62696, 62710, 62580, 12.5);
+    const defaultExp = candlesRespectOhlcInvariants();
+    const updateExp = candlesRespectOhlcInvariants('update');
+    assert.doesNotThrow(() => defaultExp.verify([valid], 'the candles snapshot'));
+    assert.throws(() => defaultExp.verify([valid, invalid], 'the candles snapshot'), /every candle/);
+    assert.match(updateExp.toString(), /every update/);
   });
 });

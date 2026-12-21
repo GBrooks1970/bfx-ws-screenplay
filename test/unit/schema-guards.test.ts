@@ -65,15 +65,20 @@ describe('isTradeFields', () => {
 });
 
 describe('isTickerFields', () => {
-  test('accepts the 10-field payload and tolerates the live trailing null (>=10)', () => {
+  test('accepts the 10-field payload and the 11-field payload with trailing null', () => {
     assert.equal(isTickerFields(frames.payloads.tickerTenField), true);
     assert.equal(isTickerFields(frames.payloads.tickerWithTrailingNull), true);
   });
-  test('rejects fewer than 10 fields or a non-finite value among the first 10', () => {
+  test('NC6: rejects fewer than 10 fields, non-finite values, 16-element funding tickers, and non-null 11th elements', () => {
     assert.equal(isTickerFields([1, 2, 3, 4, 5, 6, 7, 8, 9]), false);
     const withInfinity = [...frames.payloads.tickerTenField];
     withInfinity[6] = Number.POSITIVE_INFINITY;
     assert.equal(isTickerFields(withInfinity), false);
+    // 16-element funding ticker payload must be rejected
+    assert.equal(isTickerFields([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), false);
+    // 11-element payload with non-null 11th element must be rejected
+    assert.equal(isTickerFields([...frames.payloads.tickerTenField, 0]), false);
+    assert.equal(isTickerFields([...frames.payloads.tickerTenField, 'extra']), false);
   });
 });
 

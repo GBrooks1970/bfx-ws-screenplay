@@ -182,4 +182,20 @@ describe('close + session isolation', () => {
     const crossed = await poll(first, { kind: 'channel', chanId: 2, label: 'te' }, { timeoutMs: 200 });
     assert.equal(crossed.timedOut, true);
   });
+
+  test('absorbs late teardown socket errors after close and after failed open', async () => {
+    // Failed open (timeout) teardown path
+    const timedOutOpen = open(URL, 5_000);
+    const failedSocket = env.lastSocket();
+    env.clock.advance(5_000);
+    const failedResult = await timedOutOpen;
+    assert.equal(failedResult.ok, false);
+    assert.doesNotThrow(() => failedSocket.emit('error', new Error('late ECONNRESET after terminate')));
+
+    // Normal close teardown path
+    const connectionId = await openConnected();
+    const closedSocket = env.lastSocket();
+    close(connectionId);
+    assert.doesNotThrow(() => closedSocket.emit('error', new Error('late ECONNRESET after close')));
+  });
 });

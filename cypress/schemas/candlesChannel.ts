@@ -11,11 +11,11 @@
  * encoded in the key, e.g. "trade:1m:tBTCUSD"), so candles cannot reuse the
  * shared trading-pair ack schema.
  *
- * OHLC invariants live here, beside the schema they check (relocated out of
- * the step-definition glue layer — ADR-003; review Risk #4 / backlog
- * Risk #5), exported as a named `Expectation` for `Ensure.that`.
+ * Pure OHLC predicate (`ohlcInvariantsHold`) lives here beside the schema;
+ * the Screenplay `Expectation` wrapper (`candlesRespectOhlcInvariants`) lives
+ * in `cypress/support/candles/invariants.ts` so `cypress/schemas/` never
+ * imports from `cypress/support/screenplay/core`.
  */
-import { Expectation, satisfies } from '../support/screenplay/core';
 
 export type CandleFields = readonly [
   number, // MTS — millisecond timestamp, aligned to the timeframe
@@ -78,14 +78,3 @@ export function ohlcInvariantsHold(candle: CandleFields): boolean {
     candle[CANDLE_VOLUME_INDEX] >= 0
   );
 }
-
-/**
- * Named Expectation over an array of candles (a snapshot or a set of
- * updates) — `subject` only changes the failure-message noun.
- */
-export const candlesRespectOhlcInvariants = (
-  subject: string = 'candle',
-): Expectation<readonly CandleFields[]> =>
-  satisfies(`respect low <= open,close <= high and volume >= 0 in every ${subject}`, (candles) =>
-    candles.every(ohlcInvariantsHold),
-  );
