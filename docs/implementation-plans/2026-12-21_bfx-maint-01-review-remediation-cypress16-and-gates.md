@@ -1,7 +1,7 @@
 ---
 version: 1
 created: 2026-12-21T16:35Z
-updated: 2026-12-21T18:54Z
+updated: 2026-12-21T22:42Z
 project: bfx-ws-screenplay
 type: implementation-plan
 item: BFX-MAINT-01
@@ -252,4 +252,16 @@ Owner **Gary Brooks** explicitly approved **`BFX-MAINT-01 v1`** on **2026-12-21*
 
 ## Outcome
 
-Implementation in progress on branch `maint/bfx-maint-01-review-remediation-cypress16-gates` (PR awaiting owner review and merge).
+Implemented on branch `maint/bfx-maint-01-review-remediation-cypress16-gates` (commits `d656439`..`93203e3`; PR awaiting owner review and merge; `status: in-progress` and `delivered: in-progress` retained until owner merge):
+
+  - **Local verification (Node `v24.18.0`, npm `11.16.0`, 2026-12-21):**
+    - `npm ls --depth=0`: exit `0` (`cypress@16.6.0`, `@badeball/cypress-cucumber-preprocessor@28.0.1`, `@bahmutov/cypress-esbuild-preprocessor@2.2.8`, `esbuild@0.28.2`, `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.76.0`, `portfolio-kanban-generator@1.2.0`).
+    - `npm audit --omit=dev`: exit `0` (**0 production vulnerabilities**); `npm run audit:ci`: exit `0` (**0 CRITICAL, 0 HIGH**); full lockfile `npm audit --package-lock-only`: **4 MODERATE** dev-only entries under `mocha@12` (down from 15 MODERATE pre-upgrade; single patch override `"semver": "^7.8.6"`).
+    - `npm run typecheck`: exit `0`; `npm run lint`: exit `0` (0 warnings).
+    - `npm run lint:kanban` (offline via local `generate-kanban`, zero `npx --yes`): exit `0` (`25 ticket(s), 1 In Progress / 24 Done`, `"id":"RISK-1"` and `id="payload-tickets"` verified).
+    - `npm run test:unit:coverage`: **199/199 tests passed across 56 suites**, **97.88% line / 94.28% branch / 93.63% function** coverage (floor >= 80%, 27 covered files).
+    - `npm run test:smoke` (live Bitfinex): **8/8 passed** (00:12, 0 blocked, **0 `allowCypressEnv` warnings**).
+  - **Mandatory negative controls:** All 8 (NC1-NC8) proved locally (`run-suite.test.ts`, `timeout-classifiers.test.ts`, `diagnose-checksum.test.ts`, `schema-guards.test.ts`, `workflow-gates.test.ts`, and live diverged Kanban CLI proof).
+  - **Empirical deviation recorded:** Live `test:smoke` observed Bitfinex's `tBTCUSD` ticker now sending a finite integer timestamp at index 10 (`1358182043000`, whereas July 2026 sent `null`). `isTickerFields` (`93203e3`) accepts length 10 or length 11 with `null` or a finite integer at index 10, while strictly rejecting 16-element funding tickers and invalid 11th elements.
+  - **Implementation log:** [`docs/implementation-logs/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md`](../implementation-logs/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md).
+  - **Pending:** GitHub Actions PR CI + one dispatched `@extended` run on the branch, followed by owner (`Gary Brooks`) merge approval and post-merge handover `v12`.
