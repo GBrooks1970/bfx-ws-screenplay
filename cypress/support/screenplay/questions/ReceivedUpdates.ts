@@ -9,7 +9,11 @@ import {
   type TradeFields,
 } from '../../../schemas';
 import { AssertionError, Question } from '../core';
-import { onChannelObservationTimeout } from '../streams';
+import {
+  isCandlesSnapshotFrame,
+  isTickerSnapshotFrame,
+  onChannelObservationTimeout,
+} from '../streams';
 import { onTradeObservationTimeout } from '../trades';
 import type { ObservedExecution } from '../tasks/ObserveAnExecutedTrade';
 
@@ -47,6 +51,7 @@ export class ReceivedUpdates {
               timeoutMs: TIMEOUTS.updateWaitMs,
               requiredCount: atLeast,
               quietFloor: 0,
+              isValidSnapshot: isTickerSnapshotFrame,
             }),
           },
         )
@@ -115,6 +120,7 @@ export class ReceivedUpdates {
               timeoutMs: TIMEOUTS.candleUpdateWaitMs,
               requiredCount: atLeast,
               quietFloor: 0,
+              isValidSnapshot: isCandlesSnapshotFrame(CANDLES.timeframeMs),
             }),
           },
         )
