@@ -8,10 +8,11 @@
 
 # bfx-ws-screenplay — Backlog
 
-**Version:** 28. Records `BFX-MAINT-01` remediation (2026-12-21): moves `LIVE-01` to Resolved Risks per owner decision Q2(a) (retaining a monitoring note), resolves Risk #1 (Node 20 retirement + Cypress 16.6.0 / preprocessor 28.0.1 upgrade), updates `DEP-03` (down from 15 to 4 dev-only moderate entries under `mocha@12`; weekly audit workflow added), closes Potential Next Step 2 (`scripts/run-suite.ts` negative controls), and closes all verified remaining findings from Antigravity Gemini 4 v1 code review.
+**Version:** 29. Records post-merge verification of `BFX-MAINT-01` ([PR #62](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/62) merged `2026-12-23` as `0f7d0c8`; exact-head `main` `ci` run [`51292165824`](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/51292165824) and `Pages` run [`51292165742`](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/51292165742) PASS; live Kanban HTTP `200`; pre-merge dispatched `extended` run `50917583345` 23/23 PASS). `DEP-03` remains the sole open item (`IN PROGRESS`, 4 dev-only moderate `mocha@12` entries).
+Version 28 recorded `BFX-MAINT-01` remediation (2026-12-21): moves `LIVE-01` to Resolved Risks per owner decision Q2(a) (retaining a monitoring note), resolves Risk #1 (Node 20 retirement + Cypress 16.6.0 / preprocessor 28.0.1 upgrade), updates `DEP-03` (down from 15 to 4 dev-only moderate entries under `mocha@12`; weekly audit workflow added), closes Potential Next Step 2 (`scripts/run-suite.ts` negative controls), and closes all verified remaining findings from Antigravity Gemini 4 v1 code review.
 Version 27 recorded the verified DEP-04 repair from 5 December 2026.
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-23
 **Based on:** `SPECIFICATION.md` (normative design spec), the SPEC-001..006 review packs (approved
 4–5 July 2026), code review v1 (`.review/CODE_REVIEW_CLAUDE_Fable_5_v1_20260706T1039Z/`,
 2026-07-06 — no HIGH findings), remediated by BFX-01..07 on

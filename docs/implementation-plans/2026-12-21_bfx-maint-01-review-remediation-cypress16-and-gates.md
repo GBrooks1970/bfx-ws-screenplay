@@ -1,15 +1,18 @@
 ---
 version: 1
 created: 2026-12-21T16:35Z
-updated: 2026-12-21T22:42Z
+updated: 2026-12-23T10:48Z
 project: bfx-ws-screenplay
 type: implementation-plan
 item: BFX-MAINT-01
-status: in-progress
+status: implemented
 approved: "2026-12-21"
 approved-by: Gary Brooks
 merge-authority: owner
-delivered: in-progress
+delivered: "2026-12-23"
+delivered-by: Antigravity (merged on owner authority)
+pull-request: GBrooks1970/bfx-ws-screenplay#62
+merge-commit: 0f7d0c8
 language: en-GB
 ---
 
@@ -264,4 +267,4 @@ Implemented on branch `maint/bfx-maint-01-review-remediation-cypress16-gates` (c
   - **Mandatory negative controls:** All 8 (NC1-NC8) proved locally (`run-suite.test.ts`, `timeout-classifiers.test.ts`, `diagnose-checksum.test.ts`, `schema-guards.test.ts`, `workflow-gates.test.ts`, and live diverged Kanban CLI proof).
   - **Empirical deviation recorded:** Live `test:smoke` observed Bitfinex's `tBTCUSD` ticker now sending a finite integer timestamp at index 10 (`1358182043000`, whereas July 2026 sent `null`). `isTickerFields` (`93203e3`) accepts length 10 or length 11 with `null` or a finite integer at index 10, while strictly rejecting 16-element funding tickers and invalid 11th elements.
   - **Implementation log:** [`docs/implementation-logs/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md`](../implementation-logs/2026-12-21_bfx-maint-01-review-remediation-cypress16-and-gates.md).
-  - **Pending:** GitHub Actions PR CI + one dispatched `@extended` run on the branch, followed by owner (`Gary Brooks`) merge approval and post-merge handover `v12`.
+  - **Merge & exact-head `main` verification (2026-12-23):** Hosted PR CI (`50918701411` `smoke`, `50918701415` `dependency-audit`) and dispatched `extended` (`50917583345`, 23/23 live scenarios) all passed. Owner authorised merge of [PR #62](https://github.com/GBrooks1970/bfx-ws-screenplay/pull/62) into `main` at `0f7d0c8` (`2026-12-23`). Exact-head post-merge `main` runs [`51292165824`](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/51292165824) (`ci`, `58s`) and [`51292165742`](https://github.com/GBrooks1970/bfx-ws-screenplay/actions/runs/51292165742) (`Pages`) both passed, and live GitHub Pages (`https://gbrooks1970.github.io/bfx-ws-screenplay/`) returned HTTP `200` (`22,426` bytes — Kanban v1). Plan closed (`status: implemented`, `delivered: "2026-12-23"`).
