@@ -6,46 +6,39 @@
   "author": "Gary Brooks",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "overrides": {
-    "mocha": {
-      "diff": "^8.0.3",
-      "serialize-javascript": "^7.0.5"
-    },
-    "postcss": "8.5.24",
-    "brace-expansion": "^5.0.12",
-    "js-yaml": "^4.3.2",
-    "nanoid": "^3.3.18",
-    "browserslist": "^4.28.8"
+    "semver": "^7.8.6"
   },
   "scripts": {
     "cy:open": "cypress open",
     "test:smoke": "node --import tsx scripts/run-suite.ts \"@smoke\"",
     "test:extended": "node --import tsx scripts/run-suite.ts \"@smoke or @extended\"",
     "lint": "eslint .",
-    "lint:kanban": "npx --yes portfolio-kanban-generator@1.2.1 --project bfx-ws-screenplay --dialect risk-block --check",
-    "kanban:sync": "npx --yes portfolio-kanban-generator@1.2.1 --project bfx-ws-screenplay --dialect risk-block",
+    "lint:kanban": "generate-kanban --project bfx-ws-screenplay --dialect risk-block --check",
+    "kanban:sync": "generate-kanban --project bfx-ws-screenplay --dialect risk-block",
     "typecheck": "tsc --noEmit",
     "audit:ci": "npm audit --audit-level=high",
     "test:unit": "node --import tsx --test test/unit/_all.test.ts",
-    "test:unit:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=node-driver/predicates.ts --test-coverage-include=node-driver/driver.ts --test-coverage-include=cypress/schemas/** --test-coverage-include=cypress/support/books/** --test-coverage-include=cypress/support/screenplay/questions/checksumDiagnostics.ts --test-coverage-include=cypress/support/screenplay/questions/checksumReplay.ts --test-coverage-include=cypress/support/screenplay/trades/tradeStreamDiagnostics.ts --test-coverage-include=cypress/support/screenplay/streams/channelWindowDiagnostics.ts --test-coverage-include=scripts/environmentBlockedGate.ts --test-coverage-include=cypress/support/screenplay/core/errors.ts --test-coverage-branches=80 test/unit/_all.test.ts",
+    "test:unit:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=node-driver/predicates.ts --test-coverage-include=node-driver/driver.ts --test-coverage-include=cypress/schemas/** --test-coverage-include=cypress/support/books/** --test-coverage-include=cypress/support/candles/** --test-coverage-include=cypress/support/screenplay/questions/bookFolding.ts --test-coverage-include=cypress/support/screenplay/questions/checksumDiagnostics.ts --test-coverage-include=cypress/support/screenplay/questions/checksumReplay.ts --test-coverage-include=cypress/support/screenplay/trades/tradeStreamDiagnostics.ts --test-coverage-include=cypress/support/screenplay/trades/classifyTradeStarvation.ts --test-coverage-include=cypress/support/screenplay/streams/channelWindowDiagnostics.ts --test-coverage-include=cypress/support/screenplay/streams/classifyChannelStarvation.ts --test-coverage-include=cypress/support/screenplay/streams/heartbeatWindowDiagnostics.ts --test-coverage-include=scripts/environmentBlockedGate.ts --test-coverage-include=scripts/run-suite.ts --test-coverage-include=scripts/diagnoseChecksumHelpers.ts --test-coverage-include=scripts/validateAuditEvidence.ts --test-coverage-include=cypress/support/screenplay/core/errors.ts --test-coverage-branches=80 test/unit/_all.test.ts",
     "diagnose:checksum": "node --import tsx scripts/diagnose-orderbook-checksum.ts",
     "check:pure": "npm run test:unit"
   },
   "devDependencies": {
-    "@badeball/cypress-cucumber-preprocessor": "25.0.0",
+    "@badeball/cypress-cucumber-preprocessor": "28.0.1",
     "@bahmutov/cypress-esbuild-preprocessor": "2.2.8",
     "@eslint/js": "10.0.1",
     "@types/node": "26.1.0",
     "@types/ws": "8.18.1",
-    "cypress": "15.17.0",
-    "esbuild": "0.28.1",
-    "eslint": "10.6.0",
+    "cypress": "16.6.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "portfolio-kanban-generator": "1.2.1",
     "prettier": "3.9.4",
     "tsx": "4.23.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.62.1",
+    "typescript-eslint": "8.76.0",
     "ws": "8.23.1"
   }
 }

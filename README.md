@@ -58,7 +58,7 @@ with the maintainer.
   poll a synchronously assertable log instead of listening to events.
 - **The Screenplay pattern, implemented rather than imported** — a
   Cypress-adapted derivative of my
-  [hand-baked-screenplay-pattern](https://github.com/GBrooks1970/hand-baked-screenplay-pattern)
+  [hand-baked-screenplay-pattern](https://github.com/NeoCognitus70/hand-baked-screenplay-pattern)
   library (promise-native there; chainable-native here — see ADR-002).
 - **BDD as the executable specification** — Gherkin feature files are the
   source of behavioural truth; step definitions delegate only (ADR-003), with
@@ -93,7 +93,11 @@ buffer); layer 4 translates.
 | [ADR-004](docs/adr/ADR-004-assertion-strategy-live-data.md) | Protocol/schema/invariant assertions only — market-value equality prohibited |
 | [ADR-005](docs/adr/ADR-005-time-and-flake-policy.md) | Bounded condition-waits with named timeout constants; no fixed sleeps; distinct environment-blocked outcome |
 | [ADR-006](docs/adr/ADR-006-book-depth-transient-overshoot-margin.md) | Book-depth purity check allows a documented one-frame transient overshoot (25 subscribed / 30 allowed) |
-| [ADR-010](docs/adr/ADR-010-quiet-window-classification-and-gating.md) | Quiet-window classification on every channel, and the build gate that passes a run whose only failures are environment-blocked |
+| [ADR-007](docs/adr/ADR-007-checksum-numeric-token-contract.md) | Order-book checksum numeric-token contract (plain-decimal prices; compact scientific notation for non-zero amounts `< 1e-6`) |
+| [ADR-008](docs/adr/ADR-008-trade-starvation-classification.md) | Quiet-market trade starvation classified as `environment-blocked`; malformed/unconfirmed/no-snapshot faults stay loud |
+| [ADR-009](docs/adr/ADR-009-node-support-baseline.md) | Unified Node 24 minimum and CI baseline (`engines.node: ">=24"`, retiring EOL Node 20) |
+| [ADR-010](docs/adr/ADR-010-quiet-window-classification-and-gating.md) | Quiet-window classification on every channel, and the fail-closed build gate that passes a run whose only failures are environment-blocked |
+| [ADR-011](docs/adr/ADR-011-spec-004-single-pair-scope.md) | SPEC-004 single-pair scope (`tBTCUSD` `P0/F0/25`) preserving lean live-API etiquette and retiring unused `SYMBOLS.secondary` |
 
 ## Specification progress
 
@@ -109,20 +113,22 @@ buffer); layer 4 translates.
 
 ## How to run
 
-Requires **Node 20+** (the supported minimum, `package.json#engines`); the
-development and CI baseline is **Node 24** (`.nvmrc`, `setup-node`). The static
-and unit gates run on the Node 20 floor; the branch-coverage gate needs
-Node ≥ 22.8 and runs on the CI baseline. See
+Requires **Node 24+** (unified supported minimum and CI baseline:
+`package.json#engines` = `>=24`, `.nvmrc` = `24`, GitHub Actions
+`node-version: 24`). Every static, audit, Kanban drift, deterministic unit +
+branch-coverage, and live Cypress gate runs uniformly on Node 24+. See
 [ADR-009](docs/adr/ADR-009-node-support-baseline.md).
 
 ```sh
 npm ci
-npm run test:unit       # deterministic TypeScript unit suite (node:test, no network)
-npm run test:smoke      # @smoke scenarios (SPEC-001, SPEC-002)
-npm run test:extended   # full tagged suite — nightly in CI, or dispatched with suite=extended
-npm run lint
+npm run audit:ci            # dependency-audit gate (see docs/dependency-audit-policy.md)
 npm run typecheck
-npm run audit:ci        # dependency-audit gate (see docs/dependency-audit-policy.md)
+npm run lint
+npm run lint:kanban         # offline Kanban drift gate (local portfolio-kanban-generator@1.2.1)
+npm run test:unit           # deterministic TypeScript unit suite (node:test, no network)
+npm run test:unit:coverage  # unit suite + >=80% branch-coverage floor over critical pure modules
+npm run test:smoke          # @smoke scenarios (SPEC-001, SPEC-002)
+npm run test:extended       # full tagged suite — nightly in CI, or dispatched with suite=extended
 ```
 
 ### Deterministic unit tests
@@ -130,22 +136,21 @@ npm run audit:ci        # dependency-audit gate (see docs/dependency-audit-polic
 `npm run test:unit` runs the pure-logic suite in [`test/unit/`](test/unit) on
 Node's built-in `node:test` runner via `tsx` — **no new dependencies, no
 network, no browser**. It covers the checksum serialiser (SPEC-004 / ADR-007),
-the book diagnostic projection, the trade-starvation classifier (ADR-008), the
-generalised quiet-window classifier and the environment-blocked build gate
-(ADR-010); these tests were migrated from the earlier `scripts/check-*.ts` proof
-scripts, and `npm run check:pure` is retained as a thin alias. A small discovery
-shim ([`test/unit/_all.test.ts`](test/unit/_all.test.ts)) loads every sibling
-`*.test.ts`, so the suite needs no glob support and runs identically on the Node
-20 floor and CI's Node 24.
+the book diagnostic projection and frame folder, the trade-starvation
+classifier (ADR-008), the generalised quiet-window and heartbeat classifiers,
+the fail-closed suite runner and environment-blocked build gate (ADR-010), the
+out-of-band checksum diagnostic helpers, and the CI workflow / audit-evidence
+gates; `npm run check:pure` is retained as a thin alias. A small discovery shim
+([`test/unit/_all.test.ts`](test/unit/_all.test.ts)) loads every sibling
+`*.test.ts`, keeping discovery portable across Windows and Ubuntu shells.
 
-`npm run test:unit:coverage` additionally enforces a **≥80 % branch-coverage
+`npm run test:unit:coverage` additionally enforces a **>=80 % branch-coverage
 floor** over the critical pure surface — the predicate matcher, every message
-schema guard, the book maintenance/checksum/invariant modules, the error
-taxonomy, the trade-stream classifier, and the WebSocket driver lifecycle
+schema guard, the book/candle maintenance, checksum and invariant modules, the
+error taxonomy, the channel/trade/heartbeat timeout classifiers, the fail-closed
+suite runner, the diagnostic/audit helpers, and the WebSocket driver lifecycle
 (exercised through an injected socket/clock seam, no real socket) — and is the
-gate CI runs before every Cypress suite. It uses Node's `--test-coverage-*` flags, which require the
-**Node 24 CI baseline** (Node ≥ 22.8); on the Node 20 floor use `npm run
-test:unit`, which reports and runs everywhere.
+gate CI runs before every Cypress suite on Node 24.
 
 Representative protocol frames and the checksum contract are pinned as
 **language-neutral JSON fixtures** in [`test/fixtures/`](test/fixtures) — traceable
@@ -193,21 +198,31 @@ to drift independently, so upgrades are deliberate.
 
 | Package | Version | Why this version |
 |---|---|---|
-| `cypress` | 15.17.0 | Newest Cypress supported by the preprocessor (its peer range caps at 15.17.0) |
-| `@badeball/cypress-cucumber-preprocessor` | 25.0.0 | Latest at implementation start (4 July 2026) |
+| `cypress` | 16.6.0 | Exact pin; Cypress 16 `expose` API supported by preprocessor 28 on Node 24+ (ADR-009) |
+| `@badeball/cypress-cucumber-preprocessor` | 28.0.1 | Exact pin; supports Cypress 16 and `expose` tag forwarding |
 | `@bahmutov/cypress-esbuild-preprocessor` | 2.2.8 | Latest; the preprocessor's documented bundler companion |
+| `esbuild` | 0.28.2 | Exact pin; bundler peer for `@bahmutov/cypress-esbuild-preprocessor` |
+| `eslint` / `typescript-eslint` | 10.17.0 / 8.76.0 | Current ESLint 10 stack (resolves `minimatch@11.0.20` cleanly) |
+| `portfolio-kanban-generator` | 1.2.1 | Exact local devDependency (zero transitive deps) for offline `lint:kanban` / `kanban:sync` |
 | `typescript` | 5.9.3 | Strict mode throughout |
-| `ws` | 8.21.0 | The Node-side WebSocket client (ADR-001) |
+| `ws` | 8.23.1 | The Node-side WebSocket client (ADR-001; updated in DEP-04) |
 
-`overrides` in `package.json` force patched transitive dev-only dependencies —
-`diff`/`serialize-javascript` inside mocha's tree, plus `brace-expansion` (5.0.12)
-and `postcss` (8.5.24) to clear two HIGH DoS/path-traversal advisories. The trio
-above is untouched. The lockfile resolves transitive `@cypress/request` dependency
-`qs` to patched 6.17.1 through its supported range; the existing mocha override resolves `serialize-javascript` to 7.1.4. As of 7 November 2026, the HIGH gate passes with **zero HIGH/CRITICAL**; full audit retains **19 MODERATE and zero LOW** affected packages (DEP-03). DEP-02 also refreshes source-map-js, systeminformation and undici within supported ranges.
+A single same-minor patch override in `package.json` (`"semver": "^7.8.6"`)
+resolves moderate ReDoS `GHSA-rfgr-cjwv-66j6` on `@cucumber/cucumber@13.3.0`'s
+exact `7.8.5` pin; all six earlier overrides (`mocha.diff`,
+`mocha.serialize-javascript`, `postcss`, `brace-expansion`, `js-yaml`,
+`nanoid`, `browserslist`) have been pruned. As of 21 December 2026 (380 audited
+packages), `npm audit --omit=dev` reports **0 vulnerabilities**, `npm run
+audit:ci` passes with **0 HIGH/CRITICAL**, and full lockfile audit reports
+**4 MODERATE and 0 LOW** dev-only entries under `mocha@12` (`DEP-03`).
 
 A dependency-audit gate — `npm run audit:ci` (`npm audit --audit-level=high`) —
-runs in both CI jobs and fails the build on any unexcepted HIGH+ finding. The
-threshold, and the owner/expiry protocol for any temporary exception, are in
+runs in both CI jobs (`.github/workflows/ci.yml`), complemented by the weekly
+scheduled lockfile audit workflow
+([`.github/workflows/dependency-audit.yml`](.github/workflows/dependency-audit.yml),
+Mondays 06:00 UTC), which captures schema-validated JSON evidence and enforces
+both zero production vulnerabilities and the HIGH+ threshold. The policy and
+owner/expiry exception protocol are in
 [docs/dependency-audit-policy.md](docs/dependency-audit-policy.md).
 
 ## Licence

@@ -13,7 +13,7 @@
  *   platform is under maintenance (genuine failures that must stay loud).
  *
  * This module is deliberately pure — no Cypress, no sockets — so the decision
- * is unit-testable in isolation (`scripts/check-trade-starvation-classification.ts`).
+ * is unit-testable in isolation (`test/unit/trade-stream-classification.test.ts`).
  * The Cypress side gathers the evidence and maps the returned outcome onto the
  * right error type; it never re-derives the decision itself.
  */

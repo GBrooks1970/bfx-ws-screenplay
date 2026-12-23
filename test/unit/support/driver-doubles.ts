@@ -28,7 +28,11 @@ export class FakeSocket implements DriverSocket {
   }
 
   emit(event: string, arg?: unknown): void {
-    for (const listener of this.listeners.get(event) ?? []) {
+    const handlers = this.listeners.get(event) ?? [];
+    if (event === 'error' && handlers.length === 0) {
+      throw arg instanceof Error ? arg : new Error(String(arg));
+    }
+    for (const listener of handlers) {
       listener(arg);
     }
   }

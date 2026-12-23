@@ -7,15 +7,12 @@ import {
   TheChannelSnapshot,
 } from '../screenplay/questions';
 import { SubscribeToCandles } from '../screenplay/tasks';
-import {
-  candlesRespectOhlcInvariants,
-  CANDLE_MTS_INDEX,
-  type CandleFields,
-} from '../../schemas';
+import { candlesRespectOhlcInvariants } from '../candles';
+import { CANDLE_MTS_INDEX, type CandleFields } from '../../schemas';
 import { theActor } from './hooks';
 
 // Layer 2 — glue only (ADR-003): every step delegates to Tasks and Questions.
-// OHLC invariants live in ../../schemas/candlesChannel.ts (review Risk #4 / backlog Risk #5).
+// OHLC Screenplay expectations live in ../candles/invariants.ts (mirroring ../books/invariants.ts).
 
 When('she subscribes to one-minute candles for the primary symbol', () =>
   theActor().attemptsTo(SubscribeToCandles.oneMinuteForThePrimarySymbol()),

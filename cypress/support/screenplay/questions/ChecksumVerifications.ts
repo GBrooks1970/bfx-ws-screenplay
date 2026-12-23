@@ -2,7 +2,7 @@ import { CommunicateOverWebSocket } from '../abilities/CommunicateOverWebSocket'
 import { SYMBOLS, TIMEOUTS } from '../../config';
 import { isBookChecksumFrame } from '../../../schemas';
 import { AssertionError, Question } from '../core';
-import { onChannelObservationTimeout } from '../streams';
+import { isBookSnapshotFrame, onChannelObservationTimeout } from '../streams';
 import { extractBookFrames } from './bookFolding';
 import { verifyChecksumAtIndex, type ChecksumVerification } from './checksumDiagnostics';
 import { attachChecksumReplay, captureChecksumReplayV2 } from './checksumReplay';
@@ -43,6 +43,7 @@ export class ChecksumVerifications {
               timeoutMs: TIMEOUTS.updateWaitMs,
               requiredCount: count,
               quietFloor: 1,
+              isValidSnapshot: isBookSnapshotFrame,
               countedFrames: { kind: 'channel', chanId, label: 'cs' },
             }),
           },

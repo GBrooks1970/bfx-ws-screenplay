@@ -2,7 +2,7 @@
 
 **Project codename:** `bfx-ws-screenplay`
 **Author:** Gary Brooks
-**Date:** 2 July 2026 (originated); governance table last reconciled 29 July 2026
+**Date:** 2 July 2026 (originated); governance table last reconciled 21 December 2026
 **Status:** **Normative and implemented.** SPEC-001 → 006 are built, merged and exercised live in CI (nightly `@extended`); SPEC-007 remains a deferred stretch item (Section 11). This document stays the normative design contract — subsequent decisions and changes are recorded as ADRs (`docs/adr/`) and remediation worklists, not by rewriting the units below.
 **Intended consumers:** A human engineer or an AI coding agent, working under Specification Driven Development (SDD). Every specification unit in Section 8 is written to be independently implementable and verifiable without reference to the author.
 
@@ -11,7 +11,7 @@
 | Concern | Authority | Location |
 |---|---|---|
 | Normative design, scope, spec units | This specification | `SPECIFICATION.md` |
-| Design decisions & subsequent changes | Architecture Decision Records | `docs/adr/ADR-001..009` |
+| Design decisions & subsequent changes | Architecture Decision Records | `docs/adr/ADR-001..011` |
 | Current operations & health | CI workflow + live nightly `@extended` | `.github/workflows/ci.yml`, GitHub Actions |
 | Dependency & vulnerability policy | Audit gate + policy | `docs/dependency-audit-policy.md`, `npm run audit:ci` |
 | Outstanding work, risks, roadmap | Backlog | `docs/backlog.md` |
@@ -100,7 +100,7 @@ Consequences:
 
 To keep the pattern demonstration transparent, the Screenplay classes (Actor, Ability, Task, Interaction, Question) are implemented as small in-repo TypeScript modules rather than importing Serenity/JS. The repository is then evidence of understanding the pattern, not merely consuming it.
 
-**Note (agreed with Gary, 4 July 2026):** the in-repo implementation uses Gary's `hand-baked-screenplay-pattern` library (github.com/GBrooks1970) as its design reference — mirroring its vocabulary and API surface (`Actor.whoCan(...)`, `attemptsTo(...)`, `abilityTo(...)`, the Ability/Task/Interaction/Question separation and `Ensure`/`Expectation` style) — but is **ported and adapted, not consumed as a dependency**. Two reasons: (a) the hand-baked core is promise-native (`performAs(): Promise<void>`), which conflicts with Cypress's queued-chainable command model — here `performAs` returns `Cypress.Chainable`; (b) the library is distributed as a sibling repo, not an npm package, and this showcase repo must build with `npm ci` alone. The derivation is credited in the README with a link.
+**Note (agreed with Gary, 4 July 2026):** the in-repo implementation uses Gary's `hand-baked-screenplay-pattern` library (github.com/NeoCognitus70/hand-baked-screenplay-pattern) as its design reference — mirroring its vocabulary and API surface (`Actor.whoCan(...)`, `attemptsTo(...)`, `abilityTo(...)`, the Ability/Task/Interaction/Question separation and `Ensure`/`Expectation` style) — but is **ported and adapted, not consumed as a dependency**. Two reasons: (a) the hand-baked core is promise-native (`performAs(): Promise<void>`), which conflicts with Cypress's queued-chainable command model — here `performAs` returns `Cypress.Chainable`; (b) the library is distributed as a sibling repo, not an npm package, and this showcase repo must build with `npm ci` alone. The derivation is credited in the README with a link.
 
 ### ADR-003 — Cucumber preprocessor
 
@@ -279,7 +279,7 @@ Each unit below is an independent SDD work package. **Definition of Done for eve
 
 ### SPEC-004 — Order book channel & checksum verification
 
-**Behaviour:** Subscribing to the book (parameterised precision/frequency/length via Scenario Outline) yields an ack echoing the parameters, a snapshot, and updates. With checksums enabled via `conf`, periodically received `cs` frames match a locally recomputed checksum over the maintained book state.
+**Behaviour:** Subscribing to the book (originally sketched as a parameterised Scenario Outline; deliberately scoped to single-pair `tBTCUSD` `P0/F0/25` per `docs/adr/ADR-011-spec-004-single-pair-scope.md`) yields an ack echoing the parameters, a snapshot, and updates. With checksums enabled via `conf`, periodically received `cs` frames match a locally recomputed checksum over the maintained book state.
 **This is the flagship unit** — local book-state maintenance plus checksum recomputation is the strongest technical demonstration in the project. The implementer must follow the checksum algorithm from the Bitfinex documentation and must document it in `docs/`. The numeric-token wire contract (plain-decimal prices and compact scientific notation for non-zero amounts below `1e-6` in magnitude) is defined in `docs/adr/ADR-007-checksum-numeric-token-contract.md`.
 **Invariants:** best bid < best ask after snapshot application; book depth never exceeds subscribed length (steady-state contract; the maintained-replica implementation tolerates a documented one-frame transient overshoot — see `docs/adr/ADR-006-book-depth-transient-overshoot-margin.md`).
 
@@ -321,10 +321,10 @@ Each unit below is an independent SDD work package. **Definition of Done for eve
 
 All four open items were confirmed by Gary on 4 July 2026:
 
-1. **Symbols under test — confirmed.** tBTCUSD as high-liquidity primary; tETHUSD as the second parameterised pair for the SPEC-004 Scenario Outline. The quiet pair for heartbeat scenarios is deliberately **not** named here: it is selected empirically at implementation time against a documented criterion (typically minutes between trades, checked via the public REST 24h-volume data) and held in `support/config` so it can be swapped without code change. Consequential detail: Bitfinex emits `hb` frames at roughly 15-second intervals, which exceeds ADR-005's default 10-second message wait; heartbeat scenarios therefore use their own named timeout constant (30 seconds) in the config module. This is consistent with ADR-005 (explicit named timeouts), not a deviation from it.
+1. **Symbols under test — confirmed.** tBTCUSD as high-liquidity primary; tETHUSD was originally noted as a second parameterised pair for the SPEC-004 Scenario Outline, then formally retired under `docs/adr/ADR-011-spec-004-single-pair-scope.md` (21 December 2026) to preserve lean live-API etiquette. The quiet pair for heartbeat scenarios is deliberately **not** named here: it is selected empirically at implementation time against a documented criterion (typically minutes between trades, checked via the public REST 24h-volume data) and held in `support/config` so it can be swapped without code change. Consequential detail: Bitfinex emits `hb` frames at roughly 15-second intervals, which exceeds ADR-005's default 10-second message wait; heartbeat scenarios therefore use their own named timeout constant (`heartbeatWaitMs`, initially 30 s and raised to 45 s during SPEC-006 review Q3; see `docs/adr/ADR-005-time-and-flake-policy.md`) in the config module. This is consistent with ADR-005 (explicit named timeouts), not a deviation from it.
 2. **Repository and licence — confirmed.** Public repo `bfx-ws-screenplay`, MIT licence.
 3. **SPEC-007 — deferred (disposition recorded 29 July 2026).** Confirmed out of initial scope 4 July 2026 and **remains a deferred stretch item** after the SPEC-001→006 build and three code-review cycles (v1, v2, and v3 = Codex GPT-5 → CODEX-01..10, all remediated). It has **not** been separately approved for implementation; it stays `@stretch`, not scheduled. Rationale unchanged: SPEC-001→006 covers every skill gap the role-fit report identified, and the `conf` plumbing built for SPEC-004 keeps SPEC-007's later marginal cost small should the owner approve it.
-4. **Version pins — confirmed.** Node: **minimum Node 20** (`package.json#engines` = `>=20`, the support promise) with the **development/CI baseline on Node 24** (current active LTS) via `.nvmrc` = `24` and `setup-node` with `node-version: 24`. The branch-coverage gate needs Node ≥ 22.8, so it runs on the CI baseline; the static and unit gates run on the Node 20 floor. See `docs/adr/ADR-009-node-support-baseline.md`. Cypress: the newest major supported by `@badeball/cypress-cucumber-preprocessor` at SPEC-001 start (v15 as of preprocessor v24.0.1), with **exact version pins** (no caret) for `cypress`, `@badeball/cypress-cucumber-preprocessor`, and `@bahmutov/cypress-esbuild-preprocessor`, since this trio breaks when allowed to drift independently. TypeScript current 5.x, strict. Pins recorded in the README.
+4. **Version pins — confirmed (revised 21 December 2026 under `ADR-009` and `BFX-MAINT-01`).** Node: **unified Node 24 minimum and CI baseline** (`package.json#engines` = `>=24`, `.nvmrc` = `24`, GitHub Actions `node-version: 24`), retiring EOL Node 20 so every static, unit, and `--test-coverage-*` branch-coverage gate runs uniformly everywhere (see `docs/adr/ADR-009-node-support-baseline.md`). Cypress: exact-pinned compatibility trio updated from v15/preprocessor v25 to **Cypress 16 + `@badeball/cypress-cucumber-preprocessor` v28 + `@bahmutov/cypress-esbuild-preprocessor` v2** (no caret), since this trio breaks when allowed to drift independently. TypeScript current 5.x, strict. Exact pins recorded in the README.
 
 Additionally confirmed (4 July 2026): the Screenplay core will be a **Cypress-adapted derivative of Gary's existing `hand-baked-screenplay-pattern` library** — see the note appended to ADR-002.
 

@@ -29,18 +29,23 @@ export const TICKER_ASK_INDEX = 2;
 /**
  * Finiteness is part of the schema (SPEC-002 review pack, Section 2).
  *
- * LIVE-vs-DOCS DELTA (observed 5 July 2026): the documentation lists ten
- * fields, but the live feed appends an undocumented eleventh element
- * (`null` at index 10) on both snapshots and updates, e.g.
- * [62673, 1.74617776, 62700, 1.18670422, 145, 0.00231811, 62696,
- *  830.62483022, 63487, 62450, null].
- * The guard therefore validates the ten documented fields and tolerates
- * trailing extras rather than failing on undocumented additions.
+ * LIVE-vs-DOCS DELTA:
+ * - Observed 5 July 2026: the documentation lists ten fields, while the live
+ *   feed appended an eleventh element (`null` at index 10).
+ * - Observed 21 December 2026: the live `tBTCUSD` feed sends an eleventh
+ *   element carrying a finite integer (e.g. `1358182043000`) at index 10.
+ *
+ * The guard therefore accepts either the 10 documented finite numbers OR 11
+ * elements whose 11th element is `null` or a finite integer, while strictly
+ * rejecting 16-element funding tickers and invalid trailing elements.
  */
 export function isTickerFields(payload: unknown): payload is TickerFields {
   return (
     Array.isArray(payload) &&
-    payload.length >= 10 &&
+    (payload.length === 10 ||
+      (payload.length === 11 &&
+        (payload[10] === null ||
+          (typeof payload[10] === 'number' && Number.isInteger(payload[10]))))) &&
     payload.slice(0, 10).every((value) => typeof value === 'number' && Number.isFinite(value))
   );
 }

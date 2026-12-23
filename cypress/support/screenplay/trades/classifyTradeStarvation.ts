@@ -1,26 +1,28 @@
 /**
  * Cypress-side evidence gatherer for a timed-out trades observation window
- * (CODEX-03). The pure decision lives in `tradeStreamDiagnostics.ts`; this file
- * only reads the driver's buffer and maps the returned outcome onto the right
- * error type, so the "quiet market vs product failure" judgement stays testable
- * without a socket.
+ * (CODEX-03 / ADR-008). The pure decision lives in `tradeStreamDiagnostics.ts`;
+ * this file reads the driver's buffer, validates the snapshot array and every
+ * buffered `te`/`tu` payload against `isTradeFields` so ADR-008's `malformed`
+ * product-failure branch is reachable in production, and maps the returned
+ * outcome onto `AssertionError` vs `EnvironmentBlockedError`.
  *
  * Reached only from `messagesWhere`'s `onTimeout` hook, which fires *after* the
- * blocking-code rescan — so by construction the platform is operative here and
- * a matched-but-malformed `te` would have left the wait on its non-timeout path
- * (the schema check downstream fails it distinctly). Both are modelled in the
- * pure classifier for completeness, but cannot originate on this path.
+ * blocking-code rescan — so by construction the platform is operative here.
+ * `blocked` is modelled in the pure classifier for completeness but cannot
+ * originate on this path.
  */
 import type { CommunicateOverWebSocket } from '../abilities/CommunicateOverWebSocket';
 import { AssertionError, EnvironmentBlockedError } from '../core';
 import type { BufferedFrame } from '../../../../node-driver/protocol';
+import { isTradeFields } from '../../../schemas';
 import { classifyTradeStream, type TradeStreamEvidence } from './tradeStreamDiagnostics';
 
 export type TradeTimeoutContext = { chanId: number; symbol: string; timeoutMs: number };
 
 /**
  * Builds an `onTimeout` handler for the trades `te` wait: on a bare timeout it
- * peeks the buffer for snapshot / `te` / `tu` evidence, classifies it, and
+ * peeks the buffer for snapshot / `te` / `tu` evidence, schema-validates both
+ * the snapshot and any buffered `te`/`tu` frames, classifies the outcome, and
  * throws an `EnvironmentBlockedError` (quiet market — distinguishable, not a
  * product defect) or an `AssertionError` (a genuine channel/protocol failure).
  * The channel ID is already recalled by the caller, so the subscription is
@@ -40,15 +42,42 @@ export function onTradeObservationTimeout(
             const snapshotPayload = Array.isArray(snapshot?.frame)
               ? (snapshot.frame as unknown[])[1]
               : undefined;
+
+            let snapshotReceived = false;
+            let snapshotSize = 0;
+            let malformedFrameSeen = false;
+
+            if (snapshot !== undefined) {
+              if (Array.isArray(snapshotPayload)) {
+                if (snapshotPayload.every(isTradeFields)) {
+                  snapshotReceived = true;
+                  snapshotSize = snapshotPayload.length;
+                } else {
+                  malformedFrameSeen = true;
+                }
+              } else if (snapshotPayload !== 'te' && snapshotPayload !== 'tu') {
+                malformedFrameSeen = true;
+              }
+            }
+
+            for (const buffered of [...teFrames, ...tuFrames]) {
+              const payload = Array.isArray(buffered.frame)
+                ? (buffered.frame as unknown[])[2]
+                : undefined;
+              if (!isTradeFields(payload)) {
+                malformedFrameSeen = true;
+              }
+            }
+
             const evidence: TradeStreamEvidence = {
               symbol,
               timeoutMs,
               subscriptionConfirmed: true,
-              snapshotReceived: dataFrames.length > 0,
-              snapshotSize: Array.isArray(snapshotPayload) ? snapshotPayload.length : 0,
+              snapshotReceived,
+              snapshotSize,
               executedTradeCount: teFrames.length,
               tradeUpdateCount: tuFrames.length,
-              malformedFrameSeen: false,
+              malformedFrameSeen,
               blockingStatusSeen: false,
               totalDataFrames: dataFrames.length,
             };

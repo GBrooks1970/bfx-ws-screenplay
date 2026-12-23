@@ -86,6 +86,10 @@ type Session = {
 const sessions = new Map<string, Session>();
 
 const POLL_INTERVAL_MS = 100;
+const DEFAULT_POLL_TIMEOUT_MS = 10_000;
+
+/** Absorbs late teardown socket errors (e.g. ECONNRESET while closing) so Node never crashes. */
+const absorbTeardownError = (): void => {};
 
 function bufferFrame(session: Session, raw: unknown): void {
   // Raw-frame ingress: the single place unparsed data enters the system.
@@ -136,6 +140,7 @@ export function open(url: string, connectionTimeoutMs: number): Promise<OpenResu
       if (!result.ok) {
         sessions.delete(connectionId);
         socket.removeAllListeners();
+        socket.on('error', absorbTeardownError);
         socket.terminate();
       }
       resolve(result);
@@ -205,7 +210,7 @@ export async function poll(
   options: PollOptions = {},
 ): Promise<PollResult> {
   const session = requireSession(connectionId);
-  const timeoutMs = options.timeoutMs ?? 10_000;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_POLL_TIMEOUT_MS;
   const minCount = options.minCount ?? 1;
   const sinceIndex = options.sinceIndex ?? -1;
   const deadline = deps.clock.now() + timeoutMs;
@@ -227,6 +232,7 @@ export function close(connectionId: string): { ok: boolean } {
   const session = sessions.get(connectionId);
   if (session) {
     session.socket.removeAllListeners();
+    session.socket.on('error', absorbTeardownError);
     session.socket.close();
     sessions.delete(connectionId);
   }
