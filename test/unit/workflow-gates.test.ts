@@ -84,7 +84,7 @@ describe('committed GitHub Actions workflows satisfy supply-chain and parity gat
     assert.match(wf, /retention-days:\s*7/);
   });
 
-  test('package.json contains zero npx --yes invocations and pins exact portfolio-kanban-generator@1.2.1', () => {
+  test('package.json contains zero npx --yes invocations and pins exact portfolio-kanban-generator@1.4.0', () => {
     const rawPkg = readFileSync(join(REPO_ROOT, 'package.json'), 'utf8');
     assert.equal(/npx\s+--yes/.test(rawPkg), false);
     const pkg = JSON.parse(rawPkg) as {
@@ -93,7 +93,7 @@ describe('committed GitHub Actions workflows satisfy supply-chain and parity gat
       scripts?: Record<string, string>;
     };
     assert.equal(pkg.engines?.node, '>=24');
-    assert.equal(pkg.devDependencies?.['portfolio-kanban-generator'], '1.2.1');
+    assert.equal(pkg.devDependencies?.['portfolio-kanban-generator'], '1.4.0');
     assert.match(pkg.scripts?.['lint:kanban'] ?? '', /^generate-kanban\b/);
     assert.match(pkg.scripts?.['kanban:sync'] ?? '', /^generate-kanban\b/);
   });
